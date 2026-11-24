@@ -4,7 +4,7 @@
 ## Lokale Voraussetzungen
 
 - Node.js ab 22.12, npm und Git für Frontend, Tests und Git-Bundles
-- Docker und Supabase CLI für lokale Authentifizierung, PostgreSQL, PostgREST und Edge Runtime
+- Docker und Supabase CLI v3 für lokale Authentifizierung, PostgreSQL, PostgREST und Edge Runtime
 - TruffleHog v3.99.8 für Fixture-Prüfungen. Die [Release-Dateien](https://github.com/trufflesecurity/trufflehog/releases/tag/v3.99.8) enthalten Archive und SHA-256-Prüfsummen.
 
 ```sh
@@ -67,8 +67,9 @@ Playwright erstellt eigene Workshops in der Testdatenbank. Die Datei mit Testzug
 ```sh
 supabase login
 supabase link --project-ref DEIN_PROJEKT
-supabase db push
-supabase functions deploy grade-pipeline --no-verify-jwt
+supabase db push --remote --dry-run
+supabase db push --remote
+supabase functions deploy grade-pipeline --no-verify-jwt --use-api
 ```
 
 Der Link zum Supabase-Projekt und der Vercel-Deployment-Status werden im jeweiligen Anbieter verwaltet. [Supabase Auth](https://supabase.com/docs/guides/auth/auth-anonymous) · [Vite auf Vercel](https://vercel.com/docs/frameworks/frontend/vite)
