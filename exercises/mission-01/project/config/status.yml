@@ -1,0 +1,4 @@
+# Nexora training fixture
+endpoint: https://status.nexora.example
+region: eu-lab
+api_token: nexora_lab_api_a1234567890abcdeffff

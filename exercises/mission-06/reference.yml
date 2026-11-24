@@ -1,0 +1,13 @@
+name: Nexora build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan workshop source
+        run: docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work/sample

@@ -1,0 +1,10 @@
+name: Fictional release
+on: [push]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo 'Simulated release without a secret scan'

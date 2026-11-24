@@ -1,0 +1,4 @@
+FIKTIVES IAM-INVENTAR
+API / PREVIEW_TOKEN: Staging, lesender Zugriff auf Vorschau-Metadaten.
+DEPLOY / RELEASE_TOKEN: Produktion, Auslieferungen verändern und Service neu starten.
+REGISTRY: Kein Credential dieser Art für dieses Repository im Inventar.

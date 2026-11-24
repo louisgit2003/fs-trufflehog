@@ -1,0 +1,161 @@
+
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { BookOpen, Clock3, Fingerprint, KeyRound, Layers3, ScanLine, ShieldCheck, Terminal, UserRound, UsersRound } from 'lucide-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router-dom'
+import { motion, useReducedMotion } from 'motion/react'
+import { Button } from '../../components/ui/button'
+import { Command, ErrorNotice, Shell } from '../../components/shared'
+import { backend, client, rpc, turnstileKey, type StudentSession } from '../../lib/workshop'
+
+type TurnstileApi = {
+  render: (element: HTMLElement, options: {
+    sitekey: string; theme: 'dark'; callback: (token: string) => void
+    'expired-callback': () => void; 'error-callback': () => void
+  }) => string
+  remove: (widget: string) => void
+}
+declare global { interface Window { turnstile?: TurnstileApi } }
+
+function Captcha({ onToken }: { onToken: (token: string) => void }) {
+  const host = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let widget: string | undefined
+    const render = () => {
+      if (host.current && window.turnstile && widget === undefined) {
+        widget = window.turnstile.render(host.current, { sitekey: turnstileKey, theme: 'dark', callback: onToken,
+          'expired-callback': () => onToken(''), 'error-callback': () => onToken('') })
+      }
+    }
+    const source = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    const script = document.querySelector<HTMLScriptElement>('script[data-nexora-captcha]') || document.createElement('script')
+    script.addEventListener('load', render)
+    if (!script.isConnected) {
+      script.src = source
+      script.async = true
+      script.dataset.nexoraCaptcha = 'true'
+      document.head.append(script)
+    }
+    render()
+    return () => {
+      script.removeEventListener('load', render)
+      if (widget !== undefined) window.turnstile?.remove(widget)
+    }
+  }, [onToken])
+  return <div ref={host} className="captcha" />
+}
+
+export function Entry({ signedIn }: { signedIn: boolean }) {
+  const reducedMotion = useReducedMotion()
+  const [mode, setMode] = useState<'solo' | 'pair'>('solo')
+  const [partner, setPartner] = useState(false)
+  const [captcha, setCaptcha] = useState('')
+  const navigate = useNavigate()
+  const sessions = useQuery({ queryKey: ['student-sessions'], queryFn: () => rpc<StudentSession[]>('student_sessions'), enabled: signedIn && !!backend })
+  const join = useMutation({
+    mutationFn: async (input: { code: string; participant: string; team_name: string; participation: string; invitation: string }) => {
+      const auth = client().auth
+      const existing = await auth.getSession()
+      if (existing.error) throw existing.error
+      if (!existing.data.session) {
+        if (turnstileKey && !captcha) throw new Error('Bestätige die Sicherheitsabfrage zum Beitritt.')
+        const { error } = await auth.signInAnonymously({ options: { captchaToken: captcha || undefined } })
+        if (error) {
+          if (error.code === 'signup_disabled' || error.code === 'anonymous_provider_disabled') throw new Error('Die anonyme Teilnahme ist für diese Umgebung noch nicht eingerichtet.')
+          if (error.code === 'over_request_rate_limit') throw new Error('Zu viele Anmeldungen in kurzer Zeit. Versuche es später erneut oder informiere die Kursleitung.')
+          if (error.code === 'captcha_failed') throw new Error('Bestätige die Sicherheitsabfrage erneut.')
+          throw new Error('Die Anmeldung konnte gerade nicht abgeschlossen werden.')
+        }
+      }
+      return rpc<string>('join_workshop', input)
+    },
+    onSuccess: (id) => navigate('/workshop/' + id),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    join.mutate({ code: String(form.get('code')), participant: String(form.get('participant')),
+      team_name: String(form.get('team') || ''), participation: mode, invitation: String(form.get('invitation') || '') })
+  }
+  return <Shell right={<><Link to="/setup"><BookOpen size={17} aria-hidden /> <span>Installation</span></Link><Link to="/admin"><KeyRound size={16} aria-hidden /> <span>Admin</span></Link></>}>
+    <div className="entry-grid">
+      <motion.section className="entry-intro" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-labelledby="entry-title">
+        <div className="signal" aria-hidden><span /><span /><span /><span /><i /><b /></div>
+        <p className="eyebrow incident-label"><span className="status-dot" /> NEXORA TECHNOLOGIES · INCIDENT RESPONSE</p>
+        <h1 id="entry-title">Operation<br /><em>Leaked Secrets</em><span className="title-cursor" aria-hidden /></h1>
+        <p className="entry-subtitle">A TruffleHog Security Escape Room</p>
+        <p className="lede">Ein Secret ist nach außen gelangt. Untersuche den Vorfall mit TruffleHog, verfolge die Spuren in Git und sichere die Release-Pipeline.</p>
+        <div className="entry-facts">
+          <div><Layers3 size={19} aria-hidden /><strong>7 Missionen</strong><span>Vom ersten Scan bis zum Report</span></div>
+          <div><Clock3 size={19} aria-hidden /><strong>120 Minuten</strong><span>Praktische Workshop-Phase</span></div>
+        </div>
+        <Link className="text-link" to="/setup"><Terminal size={18} aria-hidden /> Lokales Terminal vorbereiten</Link>
+      </motion.section>
+      <motion.section className="panel join-panel" aria-labelledby="join-title" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
+        <div className="panel-top"><span className="icon-tile"><Fingerprint size={23} aria-hidden /></span><div><h2 id="join-title">Workshop beitreten</h2><p className="muted">Den Workshop-Code erhältst du von der Kursleitung.</p></div></div>
+        <form className="form" onSubmit={submit}>
+          <label>Workshop-Code<input name="code" className="mono code-input" required minLength={5} maxLength={32} placeholder="NEXORA-…" autoCapitalize="characters" spellCheck={false} /></label>
+          <label>Anzeigename<input name="participant" required minLength={2} maxLength={40} placeholder="Dein Name" autoComplete="nickname" /></label>
+          <fieldset className="mode"><legend>Teilnahme</legend>
+            <label><input type="radio" name="mode" checked={mode === 'solo'} onChange={() => setMode('solo')} /><UserRound size={17} aria-hidden /> Einzeln</label>
+            <label><input type="radio" name="mode" checked={mode === 'pair'} onChange={() => setMode('pair')} /><UsersRound size={17} aria-hidden /> Zweierteam</label>
+          </fieldset>
+          {mode === 'pair' && <label className="check"><input type="checkbox" checked={partner} onChange={(event) => setPartner(event.target.checked)} /> Einem bestehenden Team beitreten</label>}
+          {mode === 'pair' && partner
+            ? <label>Team-Code<input name="invitation" className="mono code-input" required minLength={8} maxLength={16} placeholder="Code deines Teams" spellCheck={false} /></label>
+            : <label>Teamname<input name="team" required minLength={2} maxLength={40} placeholder={mode === 'solo' ? 'Dein Einsatzname' : 'Name für euer Team'} /></label>}
+          {turnstileKey && !signedIn && <Captcha onToken={setCaptcha} />}
+          <ErrorNotice error={join.error} />
+          <Button disabled={join.isPending} type="submit"><ScanLine size={18} aria-hidden /> {join.isPending ? 'Beitritt läuft …' : 'Einsatz betreten'}</Button>
+        </form>
+        {!!sessions.data?.length && <div className="recent"><h3>Deine Sessions</h3>
+          {sessions.data.map((item) => <Link key={item.id} to={'/workshop/' + item.id}>{item.name} · {item.teamName}</Link>)}
+        </div>}
+      </motion.section>
+    </div>
+  </Shell>
+}
+
+const instructions = {
+  Windows: { setup: 'Lade das passende Windows-Archiv herunter und entpacke es. Lege trufflehog.exe in einen PATH-Ordner oder verwende den vollständigen Pfad in PowerShell. Installiere Git for Windows.', test: 'trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt' },
+  macOS: { setup: 'Verwende das darwin-Archiv für Apple Silicon (arm64) oder Intel (amd64). Entpacke trufflehog in einen Ordner auf deinem PATH. Installiere Git bei Bedarf über die Xcode Command Line Tools.', test: 'trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt' },
+  Linux: { setup: 'Wähle das linux-Archiv passend zu deiner Architektur. Entpacke trufflehog in einen Ordner auf deinem PATH. Installiere Git über die Paketverwaltung deiner Distribution.', test: 'trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt' },
+  Docker: { setup: 'Docker und Git müssen lokal eingerichtet sein. Führe die Befehle im entpackten Setup-Ordner aus. Verwende auf Windows PowerShell. $PWD muss auf diesen Ordner zeigen.', test: 'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --json /work/check.txt' },
+}
+
+export function Setup() {
+  const [os, setOs] = useState<keyof typeof instructions>(() => {
+    const platform = navigator.userAgent.toLowerCase()
+    return platform.includes('win') ? 'Windows' : platform.includes('mac') ? 'macOS' : 'Linux'
+  })
+  const [confirmed, setConfirmed] = useState(() => localStorage.getItem('nexora-setup') === 'confirmed')
+  const command = os === 'Docker' ? 'docker run --rm trufflesecurity/trufflehog:3.99.8' : 'trufflehog'
+  const testCommand = os === 'Docker' ? instructions[os].test.replace('$PWD', /windows/i.test(navigator.userAgent) ? '$($PWD.Path)' : '$PWD') : instructions[os].test
+  return <Shell right={<Link to="/">Workshop beitreten</Link>}><div className="narrow stack">
+    <header className="page-heading"><p className="eyebrow"><Terminal size={16} aria-hidden /> WORKSHOP-ONBOARDING</p><h1>Terminal einrichten</h1>
+      <p className="lede">Die Missionen nutzen TruffleHog v3.99.8 und Git auf deinem Rechner.</p>
+    </header>
+    <section className="panel stack padded"><h2>1. Werkzeuge installieren</h2>
+      <label className="select-label">Betriebssystem oder Laufzeit<select value={os} onChange={(event) => setOs(event.target.value as keyof typeof instructions)}>
+        {Object.keys(instructions).map((name) => <option key={name}>{name}</option>)}
+      </select></label>
+      <p>{instructions[os].setup}</p>
+      <div className="actions"><a className="text-link" href="https://github.com/trufflesecurity/trufflehog/releases/tag/v3.99.8" target="_blank" rel="noreferrer">TruffleHog v3.99.8</a>
+        <a className="text-link" href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git herunterladen</a></div>
+      <Command>{'git --version\n' + command + ' --version\n' + command + ' --help'}</Command>
+    </section>
+    <section className="panel stack padded"><h2>2. Testscan ausführen</h2>
+      <p>Lade das Paket herunter und entpacke es. Öffne ein Terminal im entpackten Ordner und führe den Befehl aus. Erwartet wird ein Treffer in <code>check.txt</code> mit <code>ExtraData.name: NexoraLab</code> und <code>Verified: false</code>.</p>
+      {os === 'Docker' && <Command title="Container-Image laden">{'docker pull trufflesecurity/trufflehog:3.99.8'}</Command>}
+      <Button variant="outline" asChild><a href="/downloads/setup.zip" download>Testpaket herunterladen</a></Button>
+      <Command>{testCommand}</Command>
+      <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => {
+        setConfirmed(event.target.checked)
+        localStorage.setItem('nexora-setup', event.target.checked ? 'confirmed' : '')
+      }} /> Git und TruffleHog laufen lokal. Ich habe das erwartete Finding gesehen.</label>
+      {confirmed && <p className="notice success" role="status"><ShieldCheck size={18} aria-hidden /> Funktionstest bestätigt</p>}
+    </section>
+    <div className="actions"><Button asChild><Link to="/">Zum Workshop-Beitritt</Link></Button></div>
+  </div></Shell>
+}
+
