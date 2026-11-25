@@ -28,12 +28,12 @@ function Captcha({ onToken }: { onToken: (token: string) => void }) {
       }
     }
     const source = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    const script = document.querySelector<HTMLScriptElement>('script[data-nexora-captcha]') || document.createElement('script')
+    const script = document.querySelector<HTMLScriptElement>('script[data-workshop-captcha]') || document.createElement('script')
     script.addEventListener('load', render)
     if (!script.isConnected) {
       script.src = source
       script.async = true
-      script.dataset.nexoraCaptcha = 'true'
+      script.dataset.workshopCaptcha = 'true'
       document.head.append(script)
     }
     render()
@@ -74,17 +74,17 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    join.mutate({ code: String(form.get('code')), participant: String(form.get('participant')),
-      team_name: String(form.get('team') || ''), participation: mode, invitation: String(form.get('invitation') || '') })
+    join.mutate({ code: String(form.get('code')).trim(), participant: String(form.get('participant')).trim(),
+      team_name: String(form.get('team') || '').trim(), participation: mode, invitation: String(form.get('invitation') || '').trim() })
   }
   return <Shell right={<><Link to="/setup"><BookOpen size={17} aria-hidden /> <span>Installation</span></Link><Link to="/admin"><KeyRound size={16} aria-hidden /> <span>Admin</span></Link></>}>
     <div className="entry-grid">
       <motion.section className="entry-intro" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-labelledby="entry-title">
         <div className="signal" aria-hidden><span /><span /><span /><span /><i /><b /></div>
-        <p className="eyebrow incident-label"><span className="status-dot" /> NEXORA TECHNOLOGIES · INCIDENT RESPONSE</p>
+        <p className="eyebrow incident-label"><span className="status-dot" /> HHN CAMPUS IT · INCIDENT RESPONSE</p>
         <h1 id="entry-title">Operation<br /><em>Leaked Secrets</em><span className="title-cursor" aria-hidden /></h1>
         <p className="entry-subtitle">A TruffleHog Security Escape Room</p>
-        <p className="lede">Ein Secret ist nach außen gelangt. Untersuche den Vorfall mit TruffleHog, verfolge die Spuren in Git und sichere die Release-Pipeline.</p>
+        <p className="lede">Im Rollenspiel übernimmst du einen Einsatz der HHN Campus IT. Untersuche den fiktiven Vorfall mit TruffleHog, verfolge die Spuren in Git und sichere die Pipeline des Campusportals.</p>
         <div className="entry-facts">
           <div><Layers3 size={19} aria-hidden /><strong>7 Missionen</strong><span>Vom ersten Scan bis zum Report</span></div>
           <div><Clock3 size={19} aria-hidden /><strong>120 Minuten</strong><span>Praktische Workshop-Phase</span></div>
@@ -94,16 +94,16 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
       <motion.section className="panel join-panel" aria-labelledby="join-title" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }}>
         <div className="panel-top"><span className="icon-tile"><Fingerprint size={23} aria-hidden /></span><div><h2 id="join-title">Workshop beitreten</h2><p className="muted">Den Workshop-Code erhältst du von der Kursleitung.</p></div></div>
         <form className="form" onSubmit={submit}>
-          <label>Workshop-Code<input name="code" className="mono code-input" required minLength={5} maxLength={32} placeholder="NEXORA-…" autoCapitalize="characters" spellCheck={false} /></label>
-          <label>Anzeigename<input name="participant" required minLength={2} maxLength={40} placeholder="Dein Name" autoComplete="nickname" /></label>
+          <label>Workshop-Code<input name="code" className="mono code-input" required maxLength={32} placeholder="HHN-…" autoCapitalize="characters" spellCheck={false} /></label>
+          <label>Anzeigename<input name="participant" required maxLength={40} placeholder="Dein Name" autoComplete="nickname" /></label>
           <fieldset className="mode"><legend>Teilnahme</legend>
             <label><input type="radio" name="mode" checked={mode === 'solo'} onChange={() => setMode('solo')} /><UserRound size={17} aria-hidden /> Einzeln</label>
             <label><input type="radio" name="mode" checked={mode === 'pair'} onChange={() => setMode('pair')} /><UsersRound size={17} aria-hidden /> Zweierteam</label>
           </fieldset>
           {mode === 'pair' && <label className="check"><input type="checkbox" checked={partner} onChange={(event) => setPartner(event.target.checked)} /> Einem bestehenden Team beitreten</label>}
-          {mode === 'pair' && partner
-            ? <label>Team-Code<input name="invitation" className="mono code-input" required minLength={8} maxLength={16} placeholder="Code deines Teams" spellCheck={false} /></label>
-            : <label>Teamname<input name="team" required minLength={2} maxLength={40} placeholder={mode === 'solo' ? 'Dein Einsatzname' : 'Name für euer Team'} /></label>}
+          {mode === 'pair' && (partner
+            ? <label>Team-Code<input name="invitation" className="mono code-input" required maxLength={16} placeholder="Code deines Teams" spellCheck={false} /></label>
+            : <label>Teamname<input name="team" required maxLength={40} placeholder="Name für euer Team" /></label>)}
           {turnstileKey && !signedIn && <Captcha onToken={setCaptcha} />}
           <ErrorNotice error={join.error} />
           <Button disabled={join.isPending} type="submit"><ScanLine size={18} aria-hidden /> {join.isPending ? 'Beitritt läuft …' : 'Einsatz betreten'}</Button>
@@ -145,9 +145,12 @@ export function Setup() {
       <Command>{'git --version\n' + command + ' --version\n' + command + ' --help'}</Command>
     </section>
     <section className="panel stack padded"><h2>2. Testscan ausführen</h2>
-      <p>Lade das Paket herunter und entpacke es. Öffne ein Terminal im entpackten Ordner und führe den Befehl aus. Erwartet wird ein Treffer in <code>check.txt</code> mit <code>ExtraData.name: NexoraLab</code> und <code>Verified: false</code>.</p>
+      <p>Lade das Paket herunter und entpacke es. Öffne ein Terminal im entpackten Ordner und führe den Befehl aus. Erwartet wird ein Treffer in <code>check.txt</code> mit <code>ExtraData.name: HHNCampusLab</code> und <code>Verified: false</code>.</p>
       {os === 'Docker' && <Command title="Container-Image laden">{'docker pull trufflesecurity/trufflehog:3.99.8'}</Command>}
-      <Button variant="outline" asChild><a href="/downloads/setup.zip" download>Testpaket herunterladen</a></Button>
+      <div className="actions">
+        <Button variant="outline" asChild><a href="/downloads/setup.zip" download>Testpaket herunterladen</a></Button>
+        <Button variant="outline" asChild><a href="/downloads/hhn-campus-it-aufgaben.zip" download>Alle Aufgaben herunterladen</a></Button>
+      </div>
       <Command>{testCommand}</Command>
       <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => {
         setConfirmed(event.target.checked)

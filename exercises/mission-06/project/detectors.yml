@@ -1,5 +1,5 @@
 detectors:
-  - name: NexoraLab
-    keywords: [nexora_lab_]
+  - name: HHNCampusLab
+    keywords: [hhn_lab_]
     regex:
-      fixture: 'nexora_lab_(?:api|deploy|registry)_[a-f0-9]{20}'
+      fixture: 'hhn_lab_(?:api|deploy|registry)_[a-f0-9]{20}'

@@ -1,4 +1,4 @@
-name: Nexora build
+name: HHN Campusportal Secret Scan
 on: [push, pull_request]
 permissions:
   contents: read
@@ -8,5 +8,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
       # Ergänze den Scan-Schritt hier.

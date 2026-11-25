@@ -1,32 +1,107 @@
+# Musterlösungen · HHN Campus IT
 
-# Lösungen für die Kursleitung
+Diese Unterlage ist für die Kursleitung. Grundlage sind die aktuell generierten Übungsdateien, TruffleHog v3.99.8 und die [Aufgaben](aufgaben.md). Für die Bewertung genügen Pfade, Kontext und Credential-Typen. Die künstlichen Credential-Werte müssen nicht abgeschrieben werden.
 
-## TruffleHog-Nachweise
+## So liest du die Scannergebnisse
 
-Alle folgenden Scannergebnisse verwenden TruffleHog v3.99.8. Der JSON-Wert `DetectorName` lautet `CustomRegex`. `ExtraData.name` lautet `NexoraLab` und `Verified` ist `false`. Bei den Git-Scans sind die Commit-IDs durch feste Autoren, Zeitstempel, Texte und SHA-1-Objektformat reproduzierbar.
+`DetectorName` ist für diese Übungen `CustomRegex`. Der Name des lokal konfigurierten Detectors, `HHNCampusLab`, steht in `ExtraData.name`. Die Übungen deaktivieren die Verification. `Verified: false` bedeutet hier, dass das Muster erkannt und die Gültigkeit des Werts nicht geprüft wurde. Der [Setup-Scan](exercises.md) liefert ein Finding vom Typ API in `check.txt`, Zeile 2. Die eigentliche Risikobewertung setzt Informationen aus der jeweiligen Aufgabe voraus.
 
-| Quelle | Pfad | Typ | Zeile oder Commit |
+## 1. First Contact
+
+- Der lokale Detector heißt **`HHNCampusLab`**.
+- Der Verification-Status ist **`unverified`** beziehungsweise **`false`**.
+- Das gefundene API-Credential steht im Konfigurationsfeld **`api_token`**.
+- Die Bonusantwort ist Zeile **4** in `config/status.yml`. Das Git-Finding verweist auf den Commit `c12cec55bfcaedaa171ac251cce9491a1bd30dfd`.
+
+Klone `hhn-status.bundle` und starte den Git-Scan aus dem geklonten Ordner. Im JSON findest du die Fundstelle unter `SourceMetadata.Data.Git`. Prüfe die Feldbezeichnung im Arbeitsbaum oder mit `git show HEAD:config/status.yml`. Im echten Betrieb wären Gültigkeit und Reichweite des Credentials getrennt zu klären.
+
+## 2. Hidden Credentials
+
+Die beiden betroffenen Pfade sind relativ zum Projektordner `hhn-webapp` angegeben.
+
+| Datei | Zeile | Credential-Typ |
+| --- | ---: | --- |
+| `config/application.yml` | 2 | Registry |
+| `logs/application.log` | 2 | API |
+
+Der lokale Detector ist bei beiden Findings `HHNCampusLab`. Im Scan aus dem Paketordner kann vor dem relativen Pfad zusätzlich `hhn-webapp/` stehen. `.env.example` enthält einen Platzhalter und liefert keinen Treffer.
+
+Für die Risikobewertung ist die Antwort **„Umgebung, Berechtigungen und mögliche Auswirkungen des Credentials“** richtig. Ein Registry-Credential mit Schreibrechten für Produktionsartefakte wäre beispielsweise anders zu behandeln als ein lesendes Test-Credential. Die beiden Fundorte allein geben diese Rechte nicht an.
+
+## 3. Ghosts of Git
+
+Der Filesystem-Scan von `config` und `src` im ausgecheckten Stand liefert keine Findings. Der Git-Scan findet ein Deploy-Credential in `config/connector.yml`. Die Commit-ID lautet `2ce0bca6692a60d4af4980f7132cd6f8b2999d52`. Im Formular genügt `2ce0bca`.
+
+```sh
+git log --oneline
+git show 2ce0bca -- config/connector.yml
+```
+
+`Added API Configuration` führt das Credential ein. `Removed Credentials` ändert den aktuellen Stand durch einen späteren Commit. Die frühere Dateiversion bleibt in der Historie. Im Formular wählst du die Erklärung zum **früheren Commit in der Git-Historie**. Bei einem echten Vorfall das Credential zuerst widerrufen und rotieren. Anschließend Zugriffe und weitere Kopien prüfen, bevor eine Bereinigung der Historie geplant wird.
+
+## 4. Verified or Not?
+
+Akzeptiert werden **A → B → C → D** und **B → A → C → D**. Als Begründung ist **„Umgebung, Rechte und mögliche Auswirkungen bestimmen die Priorität gemeinsam“** richtig.
+
+| Finding | Einordnung |
+| --- | --- |
+| A · Registry | Publizieren und Löschen in Produktion ermöglicht Austausch oder Entfernung von Release-Artefakten. |
+| B · Deploy | Das Lern-Szenario beschreibt Produktions-Deployments als möglichen Impact. Die fehlende Verification rechtfertigt schnelle Validierung des Risikos. |
+| C · API | Der bestätigte Zugriff ist auf lesendes Staging begrenzt. |
+| D · API | Für die lokale Fixture gibt es keinen belegten Produktionszugriff. |
+
+Die Angaben **Verified** und **Unverified** in der Tabelle sind simuliert. Sie unterscheiden sich von den tatsächlich offline erzeugten TruffleHog-Findings aus den anderen Missionen.
+
+## 5. Supply Chain Compromised
+
+| Zeit | Beobachtung |
+| --- | --- |
+| 09:15:02 | Paketversion geändert |
+| 09:17:09 | Installation gestartet |
+| 09:18:12 | Unerwarteter Lifecycle-Prozess beobachtet |
+| 09:19:13 | Credential-Scan beobachtet |
+| 09:20:25 | Ausgehende Verbindung beobachtet |
+| 09:25:00 | Alarm der HHN Campus IT ausgelöst |
+
+Im Formular ist die **Installation der geänderten Abhängigkeit mit unerwartetem Lifecycle-Prozess** der plausible Auslöser. Für die erste Eindämmung sind **Runner isolieren und Beweise sichern** sowie **potenziell betroffene Credentials widerrufen und rotieren** zu wählen. Die Netzwerkverbindung ist beobachtet. Inhalt und Erfolg einer möglichen Datenübertragung lassen sich aus dem Protokoll nicht ableiten.
+
+## 6. Secure the Pipeline
+
+Übernimm die vollständige [Referenz-YAML](../exercises/mission-06/reference.yml) für die Einreichung. Im Starter fehlt der Scan-Schritt. Die Referenz nutzt Push und Pull Request, `contents: read`, einen Ubuntu-Runner und `persist-credentials: false` beim Checkout.
+
+Der Container bindet den Arbeitsbaum lesend als `/work` ein. `--network none` gilt für den laufenden Scan. `scan-exclude.txt` schließt `.git` aus. Für historische Exposition ist ein eigener Git-Scan erforderlich. `--fail` macht Findings zum Pipeline-Fehler. `--fail-on-scan-errors` meldet Fehler des Scans ebenfalls als fehlgeschlagen.
+
+Führe die Gegenprobe im entpackten Projektordner durch.
+
+1. Führe `node validate.mjs` mit TruffleHog auf dem PATH aus. TruffleHog meldet `sample/release.env`, Zeile 2, Credential-Typ Registry, und beendet den Scan mit **183**. Das Prüfskript behandelt dieses beobachtete Ergebnis als bestandenen Test.
+2. Entferne in deiner Übungskopie den Testwert aus `sample/release.env`. Lasse die übrigen Dateien stehen.
+3. Führe `node validate.mjs --clean` aus. Derselbe Scan über den Arbeitsbaum liefert **0**.
+
+Die Webanwendung bewertet die Struktur und den Scan-Befehl. Das lokale Prüfskript überprüft die realen Exitcodes. Ein Lauf auf GitHub Actions wird durch einen Push oder Pull Request im eigenen Übungsrepository ausgelöst.
+
+## 7. The HHN Campus Incident
+
+Gib als betroffenes Repository **`hhn-release`** an.
+
+| Nachweis | Typ | Datei | Fundstelle |
 | --- | --- | --- | --- |
-| Setup | `check.txt` | API | 2 |
-| Mission 1 | `config/status.yml` | API | Zeile 4, `0671745f1543ee8c1e17785d442d797c3da77bec` |
-| Mission 2 | `config/application.yml` | Registry | 2 |
-| Mission 2 | `logs/application.log` | API | 2 |
-| Mission 3 | `config/connector.yml` | Deploy | `ff1de29ae2f9d1c49f6d47df139b40afd3b6e2dc` |
-| Mission 6 | `sample/release.env` | Registry | 2 |
-| Final, Arbeitsstand | `config/runtime.env` | API | 2 |
-| Final, historische Exposition | `config/legacy-release.env` | Deploy | `bd0d59fde95314eadd45faef247389964a4b1e6b` |
+| Filesystem-Scan | API | `config/runtime.env` | Zeile 2, aktueller Stand |
+| Git-Scan | API | `config/runtime.env` | `c8afc1b775bb1834d762156bc73819afdfb6bfa1` (HEAD) |
+| Git-Scan | Deploy | `config/legacy-release.env` | `8352fb9ab4fe92e1169665e5377fc88b421561da` (historisch) |
 
-Die Fixture-Prüfung wird mit `npm run fixtures:prepare` und `npm run fixtures:verify -- /pfad/zu/trufflehog` ausgeführt. Beim Git-Scan der Final Mission ist auch der API-Fund aus dem aktuellen Stand sichtbar. Bei Mission 3 ergibt der Filesystem-Scan von `config` und `src` keine Treffer.
+Wähle die beiden Credential-Typen **API** und **Deploy**, die beiden Tabellenpfade und für den historischen Commit mindestens `8352fb9`. Der API-Fund ist in beiden Scans sichtbar. Das Deploy-Credential liegt ausschließlich in der Historie der Übung. Der Commit `Configure Production Release` führt es ein. Höchste Priorität hat **Deploy**, weil das im `incident/iam-inventory.txt` dokumentierte Credential produktive Auslieferungen ändern und den Dienst neu starten kann. Der API-Zugriff beschränkt sich laut Inventar auf das Lesen von Staging-Metadaten.
 
-## Bewertung
+**Richtige Sofortmaßnahmen**
 
-1. **First Contact.** Name `NexoraLab`, Status `unverified`, Typ `API`. Bonus `4`.
-2. **Hidden Credentials.** Genau die beiden oben genannten Pfade und `NexoraLab`. Ein gefundener Musterwert erfordert Kontext, insbesondere Umgebung und Berechtigungen.
-3. **Ghosts of Git.** `config/connector.yml`, Commit `ff1de29` oder ein längeres passendes Präfix. Das Entfernen aus dem Arbeitsstand ändert frühere Commits nicht.
-4. **Verified or Not?** `A B C D` oder `B A C D`. A und B erlauben potenziell Änderungen in Produktion. C ist lesendes Staging. D hat keine belegten produktiven Rechte.
-5. **Supply Chain Compromised.** Abhängigkeit aktualisiert → Installation → Lifecycle-Prozess → Credential-Scan → Netzwerkverbindung → SOC-Alert. Die Abhängigkeitsinstallation ist der plausibelste Auslöser. Den Runner isolieren, Beweise sichern und Credentials widerrufen beziehungsweise rotieren.
-6. **Secure the Pipeline.** Die [Referenz-YAML](../exercises/mission-06/reference.yml) enthält Push und Pull Request, `contents: read`, Ubuntu, Checkout mit vollständiger Historie und den definierten TruffleHog-Schritt. `--fail` führt beim Finding zu Exitcode 183. `--fail-on-scan-errors` übernimmt Scanfehler. Bei einer sauberen Quelle liefert der Scan Exitcode 0.
-7. **The Nexora Incident.** Repository `nexora-release`, API und Deploy, beide oben genannten Dateien, `bd0d59f` oder ein längeres passendes Präfix. Das Deploy-Credential hat höchste Priorität wegen der Produktionsrechte. Sofort den Release-Pfad eingrenzen, Credentials widerrufen/rotieren sowie Logs und Deployment-Historie sichern. Langfristig Secret Store, Least Privilege mit kurzlebigen Credentials und verbindliches CI-Scanning einführen.
+- Betroffenen Release-Pfad eingrenzen und Änderungen kontrolliert pausieren.
+- Betroffene Credentials widerrufen und rotieren.
+- Audit-Logs und Deployment-Historie sichern und prüfen.
 
-Ein mit diesen Testdaten erkanntes Muster zeigt, wie eine Credential-Exposition im Repository dokumentiert wird. Die Verification-Werte in Mission 4 sind fiktive Triage-Eingaben.
+**Richtige Prävention**
+
+- Secrets über einen zentralen Secret Store zur Laufzeit bereitstellen.
+- Least Privilege und kurzlebige Credentials einsetzen.
+- Secret Scanning als verbindlichen CI/CD-Check integrieren. Die vorliegende fiktive Pipeline hat aktuell keinen Scan und nutzt `contents: write`. Für den Scanner reichen lesende Rechte.
+
+**Beispiel für das Fazit des Incident Reports.** Die Git-Historie belegt die frühere Exposition des produktiven Deploy-Credentials. Die Timeline verzeichnet um 09:03 einen unerwarteten Deployment-Versuch. Aus den vorliegenden Logs ergibt sich keine Zuordnung zu diesem Credential und kein Beleg für einen erfolgreichen Rollout. Zur Klärung müssen IAM- und Deployment-Audit-Logs korreliert werden.
 

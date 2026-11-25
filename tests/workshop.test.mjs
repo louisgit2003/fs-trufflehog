@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
-import { gradePipeline, scanCommand } from '../supabase/functions/_shared/pipeline.mjs'
+import { gradePipeline } from '../supabase/functions/_shared/pipeline.mjs'
 
 const migrations = new URL('../supabase/migrations/', import.meta.url)
 const admin = '10000000-0000-4000-8000-000000000001'
@@ -137,16 +137,64 @@ test('Workshop: Rollen, Teamgrenzen, Scoring, Fortschritt, Hinweise und Admin-Ak
   } finally { await db.close() }
 })
 
+test('Einzelbeitritt akzeptiert einen Buchstaben und hält gleichnamige Einsätze getrennt', async () => {
+  const db = await setup()
+  try {
+    await asUser(db, admin, false)
+    const wid = await scalar(db, "public.create_workshop('Campus-Test',120)")
+    const { session } = await scalar(db, 'public.admin_board($1)', [wid])
+    assert.match(session.joinCode, /^HHN-/)
+    const join = (participant, team, mode) => scalar(db, 'public.join_workshop($1,$2,$3,$4)', [session.joinCode, participant, team, mode])
+    await asUser(db, student)
+    await assert.rejects(join(' \t ', null, 'solo'), /Anzeigenamen/)
+    assert.equal(await join(' A ', null, 'solo'), wid)
+    await asUser(db, partner)
+    assert.equal(await join('A', '', 'solo'), wid)
+    await asUser(db, stranger)
+    assert.equal(await join('B', 'A', 'pair'), wid)
+    await asUser(db, admin, false)
+    await scalar(db, "public.admin_action($1,'start')", [wid])
+    await asUser(db, student)
+    const board = await scalar(db, 'public.student_board($1)', [wid])
+    assert.deepEqual(board.team.members, ['A'])
+    assert.equal(board.team.name, 'A')
+    assert.equal(board.team.invite, null)
+    const answer = { detector: 'HHN Campus Lab', verification: 'false', credential: 'api_token' }
+    assert.equal((await scalar(db, 'public.submit_answer($1,1::smallint,$2::jsonb)', [wid, JSON.stringify(answer)])).correct, true)
+    await asUser(db, partner)
+    assert.equal((await scalar(db, 'public.student_board($1)', [wid])).totals.completed, 0)
+  } finally { await db.close() }
+})
+
+test('Historische Commits der aktuellen und vorherigen Übungspakete bleiben bewertbar', async () => {
+  const db = await setup()
+  try {
+    const matches = (mission, value, field = 'commit') => scalar(db,
+      'nexora.answer_matches(to_jsonb($1::text), (select rules->$2::text from nexora.challenges where mission_id=$3))', [value, field, mission])
+    assert.equal(await matches(3, '2ce0bca'), true)
+    assert.equal(await matches(3, 'ff1de29'), true)
+    assert.equal(await matches(7, '8352fb9'), true)
+    assert.equal(await matches(7, 'bd0d59f'), true)
+    assert.equal(await matches(7, 'c8afc1b'), false)
+    assert.equal(await matches(7, 'hhn-release', 'repository'), true)
+  } finally { await db.close() }
+})
+
 test('Workflow wird strukturell geprüft. Unsichere oder wirkungslose Varianten fallen durch.', async () => {
   const source = await readFile(new URL('../exercises/mission-06/reference.yml', import.meta.url), 'utf8')
   const instructions = await readFile(new URL('../src/features/missions/content.ts', import.meta.url), 'utf8')
+  const scanCommand = source.split(/\r?\n/).find((line) => line.trimStart().startsWith('run: ')).trim().slice(5)
   assert.ok(instructions.includes(scanCommand))
   assert.deepEqual(gradePipeline(source), [])
   assert.deepEqual(gradePipeline(source.replace('[push, pull_request]', '\n  push: {}\n  pull_request:')), [])
+  assert.deepEqual(gradePipeline(source.replace('--no-update --fail-on-scan-errors', '--fail-on-scan-errors --no-update')), [])
+  const legacy = source.replace('HHN Campusportal Secret Scan', 'Nexora build').replace('persist-credentials: false', 'fetch-depth: 0')
+    .replace(' --exclude-paths=/work/scan-exclude.txt', '').replace('--fail /work', '--fail /work/sample')
+  assert.deepEqual(gradePipeline(legacy), [])
   for (const changed of [
-    'name: trufflehog', source.replace('contents: read', 'contents: write'), source.replace('fetch-depth: 0', 'fetch-depth: 1'),
+    'name: trufflehog', source.replace('contents: read', 'contents: write'), source.replace('persist-credentials: false', 'persist-credentials: true'),
     source.replace('[push, pull_request]', '[push]'),
-    source.replace('--fail /work/sample', '/work/sample'), source.replace('ubuntu-latest', 'windows-latest'),
+    source.replace('--fail /work', '/work'), source.replace('--fail /work', '--fail /work/sample'), source.replace('ubuntu-latest', 'windows-latest'),
     source.replace('        run:', '        continue-on-error: true\n        run:'), source.replace('        run:', '        if: false\n        run:'),
     source.replace('        run:', '        run: echo ignored\n        run:'), source + '\nname: duplicate',
   ]) assert.ok(gradePipeline(changed).length, changed)

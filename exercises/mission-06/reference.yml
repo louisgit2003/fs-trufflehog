@@ -1,4 +1,4 @@
-name: Nexora build
+name: HHN Campusportal Secret Scan
 on: [push, pull_request]
 permissions:
   contents: read
@@ -8,6 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
       - name: Scan workshop source
-        run: docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work/sample
+        run: docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --exclude-paths=/work/scan-exclude.txt --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work

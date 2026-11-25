@@ -1,2 +1,2 @@
 def status():
-    return {"service": "nexora-webapp", "ready": True}
+    return {"service": "hhn-webapp", "ready": True}

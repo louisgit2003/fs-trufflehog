@@ -105,7 +105,7 @@ function TaskFields({ mission, order, setOrder }: { mission: number; order: stri
       ]} /></>
     case 5: return <><LogViewer /><Sortable entries={timeline} value={order} change={setOrder} label="Ereignisse vom ersten zum letzten" />
       <Choices name="vector" title="Welche Beobachtung erklärt den Prozessstart am besten?" options={[
-        ['alert', 'Der SOC-Alert hat den Prozess gestartet.'], ['dependency', 'Bei der Installation der geänderten Abhängigkeit lief ein unerwarteter Lifecycle-Prozess.'],
+        ['alert', 'Der Alarm der HHN Campus IT hat den Prozess gestartet.'], ['dependency', 'Bei der Installation der geänderten Abhängigkeit lief ein unerwarteter Lifecycle-Prozess.'],
         ['login', 'Die Logs belegen einen interaktiven Login.'],
       ]} /><Choices name="containment" title="Welche Maßnahmen gehören zur ersten Eindämmung?" multiple options={[
         ['resume', 'Runner sofort wieder für Releases freigeben.'], ['rotate', 'Potenziell betroffene Credentials widerrufen und rotieren.'],

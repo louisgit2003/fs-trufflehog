@@ -1,7 +1,21 @@
 
 import { isAlias, parseDocument, visit } from 'yaml'
 
-export const scanCommand = 'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work/sample'
+const scanOptions = [
+  '--config=/work/detectors.yml', '--exclude-paths=/work/scan-exclude.txt', '--no-verification',
+  '--results=unverified', '--no-update', '--fail-on-scan-errors', '--fail',
+]
+const legacyScan = 'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work/sample'
+
+function hasScanCommand(value, legacy) {
+  if (typeof value !== 'string' || /[\r\n]/.test(value.trim())) return false
+  const command = value.trim().replace(/[ \t]+/g, ' ')
+  if (legacy && command === legacyScan) return true
+  const scan = command.match(/^docker run --rm --network none (?:-v|--volume) "\$(?:PWD|\{PWD\}):\/work:ro" trufflesecurity\/trufflehog:3\.99\.8 filesystem (.+) \/work$/)
+  if (!scan) return false
+  const options = scan[1].split(' ')
+  return options.length === scanOptions.length && scanOptions.every((option) => options.includes(option))
+}
 
 function hasKeys(value, keys, optional = []) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
@@ -35,13 +49,16 @@ export function gradePipeline(source) {
     return [...messages, 'Verwende einen ubuntu-latest-Job mit Checkout und einem Scan-Schritt.']
   }
   const [checkout, scan] = job.steps
+  const checkoutOptions = checkout?.with
+  const readsWorkingTree = hasKeys(checkoutOptions, ['persist-credentials'], ['fetch-depth']) &&
+    checkoutOptions['persist-credentials'] === false && [undefined, 0, 1].includes(checkoutOptions['fetch-depth'])
+  const legacyCheckout = workflow.name === 'Nexora build' && hasKeys(checkoutOptions, ['fetch-depth']) && checkoutOptions['fetch-depth'] === 0
   if (!hasKeys(checkout, ['uses', 'with'], ['name']) || checkout.uses !== 'actions/checkout@v4' ||
-    !hasKeys(checkout.with, ['fetch-depth']) || checkout.with['fetch-depth'] !== 0) {
-    messages.push('Der erste Schritt muss actions/checkout@v4 mit fetch-depth: 0 verwenden.')
+    (!readsWorkingTree && !legacyCheckout)) {
+    messages.push('Der Checkout verwendet actions/checkout@v4 und persist-credentials: false.')
   }
-  if (!hasKeys(scan, ['run'], ['name']) || typeof scan.run !== 'string' ||
-    scan.run.trim().replace(/\s+/g, ' ') !== scanCommand || scan.run.trim().includes('\n')) {
-    messages.push('Verwende den vorgegebenen Containerbefehl als einzelnen run-Schritt. Der Job muss den Exitcode des Scans übernehmen.')
+  if (!hasKeys(scan, ['run'], ['name']) || !hasScanCommand(scan.run, legacyCheckout)) {
+    messages.push('Scanne /work mit der vorgegebenen Detector- und Ausschlussdatei. Der einzelne Containerbefehl muss den Exitcode an den Job weitergeben.')
   }
   if ([workflow.name, checkout?.name, scan?.name].some((value) => value !== undefined && typeof value !== 'string')) {
     messages.push('Verwende Textwerte als Namen.')

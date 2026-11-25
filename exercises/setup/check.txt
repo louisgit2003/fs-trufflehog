@@ -1,2 +1,2 @@
-Compatibility fixture for the Nexora workshop. This token is synthetic.
-TEST_TOKEN=nexora_lab_api_99887766554433221100
+Compatibility fixture for the HHN Campus IT workshop. This token is synthetic.
+TEST_TOKEN=hhn_lab_api_99887766554433221100

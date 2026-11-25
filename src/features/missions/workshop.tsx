@@ -13,7 +13,7 @@ import { AnswerForm, GradeFeedback } from './answer-form'
 import { missionResources } from './content'
 
 const events: Record<string, string> = {
-  joined: 'Teambeitritt registriert', mission_completed: 'Mission abgeschlossen', hint_used: 'Hinweis angefordert',
+  joined: 'Beitritt registriert', mission_completed: 'Mission abgeschlossen', hint_used: 'Hinweis angefordert',
   hint_granted: 'Kostenloser Hinweis freigegeben', bonus_completed: 'Bonusaufgabe gelöst', incident_resolved: 'Incident abgeschlossen',
   admin_start: 'Workshop gestartet', admin_pause: 'Workshop pausiert', admin_resume: 'Workshop fortgesetzt',
   admin_end: 'Workshop beendet', admin_phase: 'Workshop-Phase aktualisiert', admin_time: 'Workshop-Zeit angepasst',
@@ -44,7 +44,7 @@ export function WorkshopLayout({ auth }: { auth: 'loading' | 'guest' | 'signed-i
       : auth === 'guest' ? <div className="panel stack padded"><h1>Workshop beitreten</h1><p>Öffne deine Session mit dem Workshop-Code.</p><div><Button asChild><Link to="/">Zum Beitritt</Link></Button></div></div>
       : !board.data ? <><ErrorNotice error={board.error} /><Button asChild variant="outline"><Link to="/">Zum Beitritt</Link></Button></>
       : <div className="ops-layout">
-        <aside className="sidebar panel"><div className="side-title"><Radar size={20} aria-hidden /><div><strong>Nexora SOC</strong><span>{board.data.team.name}</span></div></div>
+        <aside className="sidebar panel"><div className="side-title"><Radar size={20} aria-hidden /><div><strong>HHN Campus IT</strong><span>{board.data.team.name}</span></div></div>
           <nav aria-label="Missionen"><NavLink to={root} end className="side-link"><LayoutDashboard size={17} aria-hidden /> Einsatzübersicht</NavLink>
             <h2>Missionen</h2>
             {board.data.missions.map((mission) => <NavLink key={mission.id} to={root + '/mission/' + mission.id} className="side-link">
@@ -113,7 +113,7 @@ export function Dashboard() {
           <div><strong>{events[item.event] || 'Workshop aktualisiert'}</strong>{item.mission_id && <span>{data.missions.find((mission) => mission.id === item.mission_id)?.title}</span>}</div>
           <time dateTime={item.created_at}>{dateTime(item.created_at)}</time></li>)}</ul> : <p className="muted">Noch keine Aktivität.</p>}
       </section>
-      <section className="panel padded stack"><h2><UsersRound size={19} aria-hidden /> Dein Team</h2><p>{data.team.members.join(' · ')}</p>
+      <section className="panel padded stack"><h2><UsersRound size={19} aria-hidden /> {data.team.mode === 'solo' ? 'Dein Profil' : 'Dein Team'}</h2><p>{data.team.members.join(' · ')}</p>
         {data.team.invite && data.team.members.length < 2 && <><p className="muted">Dein Partner verwendet den Workshop-Code und diesen Team-Code.</p>
           <div className="invite"><code>{data.team.invite}</code><CopyButton value={data.team.invite} /></div></>}
       </section>
@@ -210,7 +210,7 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
         {resource.commands?.map((command) => <Command key={command.label} title={command.label}>{command.value}</Command>)}
       </section>}
       <div hidden={section !== 'hints'}><section className="panel padded stack"><h2>Hinweise</h2>
-        <p className="muted">Hinweise werden nacheinander freigegeben. Angeforderte Hinweise bleiben für dein Team sichtbar. Ein Abschluss ohne Hinweis bringt {data.scoring.hintless} Zusatzpunkte.</p>
+        <p className="muted">Hinweise werden nacheinander freigegeben und bleiben sichtbar. Ein Abschluss ohne Hinweis bringt {data.scoring.hintless} Zusatzpunkte.</p>
         {mission.hints.map((item) => <motion.div key={item.level} className="hint-card" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}>
           <h3>Hinweis {item.level} <span>{item.cost ? '−' + item.cost + ' Punkte' : 'Kostenlos'}</span></h3><p>{item.body}</p>
         </motion.div>)}
@@ -229,8 +229,8 @@ export function Completion() {
   return <div className="stack">
     <motion.header className="panel completion" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}>
       <motion.span className="completion-mark" initial={{ scale: 0.75 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 190 }}><ShieldCheck size={49} aria-hidden /></motion.span>
-      <p className="eyebrow">NEXORA SOC · {data.team.name}</p><h1>INCIDENT RESOLVED</h1>
-      <p>Der Incident Report wurde angenommen. Dein Team hat alle Missionen abgeschlossen.</p>
+      <p className="eyebrow">HHN CAMPUS IT · {data.team.name}</p><h1>INCIDENT RESOLVED</h1>
+      <p>Der Incident Report wurde angenommen. Alle Missionen sind abgeschlossen.</p>
       <p className="mono"><Clock3 size={18} aria-hidden /> {clock(data.team.elapsed ?? 0)} Einsatzzeit (Min:Sek)</p>
     </motion.header>
     <Stats data={data} />

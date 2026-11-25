@@ -10,16 +10,17 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const exercises = join(root, 'exercises')
 const downloads = join(root, 'public', 'downloads')
 const parent = resolve(tmpdir())
-const temporary = mkdtempSync(join(parent, 'nexora-workshop-'))
+const temporary = mkdtempSync(join(parent, 'hhn-workshop-'))
 const zipDate = new Date(2026, 0, 1)
+const packages = {}
 const gitEnvironment = {
   ...process.env,
   GIT_CONFIG_NOSYSTEM: '1',
   GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
-  GIT_AUTHOR_NAME: 'Nexora Training',
-  GIT_COMMITTER_NAME: 'Nexora Training',
-  GIT_AUTHOR_EMAIL: 'training@nexora.example',
-  GIT_COMMITTER_EMAIL: 'training@nexora.example',
+  GIT_AUTHOR_NAME: 'HHN Campus IT Training',
+  GIT_COMMITTER_NAME: 'HHN Campus IT Training',
+  GIT_AUTHOR_EMAIL: 'training@campus-it.hhn.example',
+  GIT_COMMITTER_EMAIL: 'training@campus-it.hhn.example',
   GIT_TERMINAL_PROMPT: '0',
 }
 for (const variable of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_CONFIG_COUNT']) {
@@ -64,9 +65,14 @@ function collect(folder, prefix = '') {
   return result
 }
 
+function publish(name, contents) {
+  writeFileSync(join(downloads, name), contents)
+  packages[name] = contents
+}
+
 function archive(name, files) {
   const entries = Object.fromEntries(Object.entries(files).map(([path, body]) => [path, [new Uint8Array(body), { mtime: zipDate }]]))
-  writeFileSync(join(downloads, name + '.zip'), zipSync(entries, { level: 6 }))
+  publish(name + '.zip', zipSync(entries, { level: 6 }))
 }
 
 function bundle(name, prepare) {
@@ -83,27 +89,27 @@ function bundle(name, prepare) {
 try {
   mkdirSync(downloads, { recursive: true })
   archive('setup', { 'check.txt': source('setup/check.txt'), 'detectors.yml': source('detectors.yml') })
-  const first = bundle('nexora-status', (cwd) => {
+  const first = bundle('hhn-status', (cwd) => {
     cpSync(join(exercises, 'mission-01/project'), cwd, { recursive: true })
     return commit(cwd, 'Initial Status Service', 0)
   })
-  archive('nexora-webapp', { 'detectors.yml': source('detectors.yml'), ...collect(join(exercises, 'mission-02/project'), 'nexora-webapp/') })
-  const ghost = bundle('nexora-connector', (cwd) => {
+  archive('hhn-webapp', { 'detectors.yml': source('detectors.yml'), ...collect(join(exercises, 'mission-02/project'), 'hhn-webapp/') })
+  const ghost = bundle('hhn-connector', (cwd) => {
     write(cwd, 'src/app.js', "export const ready = true\n")
     commit(cwd, 'Initial Application', 0)
     write(cwd, 'config/connector.yml', source('mission-03/history/config-with-token.yml'))
     const leak = commit(cwd, 'Added API Configuration', 1)
-    write(cwd, 'config/connector.yml', 'service: nexora-connector\ndeploy_token: injected-at-runtime\n')
+    write(cwd, 'config/connector.yml', 'service: hhn-connector\ndeploy_token: injected-at-runtime\n')
     commit(cwd, 'Removed Credentials', 2)
-    write(cwd, 'README.md', '# Nexora Connector\n\nTraining repository for a Git history scan.\n')
+    write(cwd, 'README.md', '# HHN Campus-Connector\n\nTraining repository for a Git history scan.\n')
     commit(cwd, 'Updated Documentation', 3)
     return leak
   })
-  writeFileSync(join(downloads, 'findings.csv'), source('mission-04/findings.csv'))
-  writeFileSync(join(downloads, 'incident.log'), source('mission-05/incident.log'))
-  archive('nexora-pipeline', collect(join(exercises, 'mission-06/project'), 'nexora-pipeline/'))
-  const final = bundle('nexora-release', (cwd) => {
-    write(cwd, 'README.md', '# Nexora Release Service\n')
+  publish('findings.csv', source('mission-04/findings.csv'))
+  publish('incident.log', source('mission-05/incident.log'))
+  archive('hhn-pipeline', collect(join(exercises, 'mission-06/project'), 'hhn-pipeline/'))
+  const final = bundle('hhn-release', (cwd) => {
+    write(cwd, 'README.md', '# HHN Campusportal Release Service\n')
     write(cwd, 'src/release.js', source('final-mission/project/src/release.js'))
     commit(cwd, 'Initial Release Service', 0)
     write(cwd, 'config/legacy-release.env', source('final-mission/history/release-with-token.env'))
@@ -111,13 +117,14 @@ try {
     rmSync(join(cwd, 'config/legacy-release.env'))
     commit(cwd, 'Remove Legacy Release Credential', 2)
     cpSync(join(exercises, 'final-mission/project'), cwd, { recursive: true })
-    commit(cwd, 'Collect SOC Evidence', 3)
+    commit(cwd, 'Collect Campus IT Evidence', 3)
     return leak
   })
+  archive('hhn-campus-it-aufgaben', { 'AUFGABEN.md': readFileSync(join(root, 'docs', 'aufgaben.md')), ...packages })
   console.log('Übungspakete erstellt. Reproduzierbare Nachweise:', { first, ghost, final })
 } finally {
   const resolved = resolve(temporary)
-  if (dirname(resolved) === parent && basename(resolved).startsWith('nexora-workshop-')) {
+  if (dirname(resolved) === parent && basename(resolved).startsWith('hhn-workshop-')) {
     rmSync(resolved, { recursive: true, force: true })
   }
 }

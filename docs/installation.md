@@ -74,3 +74,21 @@ supabase functions deploy grade-pipeline --no-verify-jwt --use-api
 
 Der Link zum Supabase-Projekt und der Vercel-Deployment-Status werden im jeweiligen Anbieter verwaltet. [Supabase Auth](https://supabase.com/docs/guides/auth/auth-anonymous) · [Vite auf Vercel](https://vercel.com/docs/frameworks/frontend/vite)
 
+## Privater Betrieb und Weitergabe
+
+1. Halte das GitHub-Repository privat. Es enthält die App, die serverseitige Bewertung in `supabase/migrations/`, die [Musterlösungen](solutions.md) und die [CI-Referenz](../exercises/mission-06/reference.yml).
+2. Aktiviere im Vercel-Projekt unter **Security → Deployment Protection** die **Vercel Authentication** mit dem Bereich **All Deployments**. Prüfe die Produktions-URL anschließend in einem abgemeldeten Browserfenster. Wer die Webanwendung benutzen soll, braucht Zugriff auf das Vercel-Projekt. Der Workshop-Code steuert innerhalb der Website die Teilnahme an einer Session. [Vercel-Anleitung zur Deployment Protection](https://vercel.com/changelog/protect-production-deployments-for-free-on-every-plan)
+3. Erzeuge mit `npm run fixtures:prepare` das Archiv `public/downloads/hhn-campus-it-aufgaben.zip`. Lade ausschließlich dieses Archiv in die für die Studierenden vorgesehene Lernplattform hoch. `AUFGABEN.md` im ZIP erklärt alle Missionen für die Bearbeitung ohne Workshop-Login. Die Lernplattform kann auch die Abgabe der Antworten übernehmen. Für eine öffentliche Download-Seite kannst du denselben ZIP-Inhalt getrennt bereitstellen.
+
+## Update auf HHN Campus IT
+
+Gehe im verknüpften Produktionsprojekt so vor, damit Server und Oberfläche dieselben Aufgabenstände verwenden:
+
+```sh
+supabase db push --remote --dry-run
+supabase db push --remote
+supabase functions deploy grade-pipeline --no-verify-jwt --use-api
+```
+
+Sobald die Migration und die Edge Function veröffentlicht sind, pushe die Änderungen auf den Production Branch des Vercel-Projekts. Prüfe einen Einzelbeitritt mit kurzem Anzeigenamen und die Referenz-YAML in Mission 6. Die Migration lässt vorhandene Workshops und Fortschritte bestehen. Bereits ausgegebene Join-Codes und die Commit-IDs früherer Übungspakete bleiben gültig.
+

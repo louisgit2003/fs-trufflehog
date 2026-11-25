@@ -1,2 +1,2 @@
-service: nexora-webapp
-registry_token: nexora_lab_registry_c0987654321abcdeffff
+service: hhn-webapp
+registry_token: hhn_lab_registry_c0987654321abcdeffff

@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const input = process.argv[2] || process.env.TRUFFLEHOG_BIN || 'trufflehog'
 const binary = /[\\/]/.test(input) ? resolve(input) : input
 const parent = resolve(tmpdir())
-const temporary = mkdtempSync(join(parent, 'nexora-verify-'))
+const temporary = mkdtempSync(join(parent, 'hhn-verify-'))
 const scanFlags = ['--no-verification', '--results=unverified', '--no-update', '--json', '--fail-on-scan-errors']
 
 function call(program, args, cwd, exitCode = 0) {
@@ -44,7 +44,7 @@ function scan(cwd, source, config, paths, expected, extra = [], exitCode = 0) {
   const found = output.split(/\r?\n/).filter(Boolean).map((line) => {
     const result = JSON.parse(line)
     assert.equal(result.DetectorName, 'CustomRegex')
-    assert.equal(result.ExtraData.name, 'NexoraLab')
+    assert.equal(result.ExtraData.name, 'HHNCampusLab')
     assert.equal(result.Verified, false)
     const data = result.SourceMetadata.Data.Git || result.SourceMetadata.Data.Filesystem
     const path = data.file.replaceAll('\\', '/').replace(/^\.\//, '')
@@ -55,32 +55,46 @@ function scan(cwd, source, config, paths, expected, extra = [], exitCode = 0) {
 
 try {
   assert.match(call(binary, ['--version'], root), /\b3\.99\.8\b/)
+  const handout = unzipSync(readFileSync(join(root, 'public/downloads/hhn-campus-it-aufgaben.zip')))
+  const exerciseFiles = ['setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'findings.csv', 'incident.log', 'hhn-pipeline.zip', 'hhn-release.zip']
+  assert.deepEqual(Object.keys(handout).sort(), ['AUFGABEN.md', ...exerciseFiles].sort())
+  for (const name of exerciseFiles) {
+    assert.deepEqual(Buffer.from(handout[name]), readFileSync(join(root, 'public/downloads', name)))
+  }
+  assert.ok(!Object.keys(unzipSync(handout['hhn-pipeline.zip'])).some((name) => name.endsWith('reference.yml')))
   const setup = unpack('setup')
   scan(setup, 'filesystem', 'detectors.yml', ['check.txt'], [['check.txt', 'api', 2]])
-  const first = clone('nexora-status', 1)
-  const firstCommit = '0671745f1543ee8c1e17785d442d797c3da77bec'
+  const first = clone('hhn-status', 1)
+  const firstCommit = 'c12cec55bfcaedaa171ac251cce9491a1bd30dfd'
   scan(first, 'git', '../detectors.yml', ['file://.'], [['config/status.yml', 'api', firstCommit]])
   assert.match(call('git', ['show', firstCommit + ':config/status.yml'], first).split(/\r?\n/)[3], /^api_token:/)
-  const web = unpack('nexora-webapp')
-  scan(web, 'filesystem', 'detectors.yml', ['nexora-webapp'], [
-    ['nexora-webapp/config/application.yml', 'registry', 2], ['nexora-webapp/logs/application.log', 'api', 2],
+  const web = unpack('hhn-webapp')
+  scan(web, 'filesystem', 'detectors.yml', ['hhn-webapp'], [
+    ['hhn-webapp/config/application.yml', 'registry', 2], ['hhn-webapp/logs/application.log', 'api', 2],
   ])
-  const ghost = clone('nexora-connector', 4)
+  const ghost = clone('hhn-connector', 4)
   scan(ghost, 'filesystem', '../detectors.yml', ['config', 'src'], [])
-  scan(ghost, 'git', '../detectors.yml', ['file://.'], [['config/connector.yml', 'deploy', 'ff1de29ae2f9d1c49f6d47df139b40afd3b6e2dc']])
-  const pipeline = join(unpack('nexora-pipeline'), 'nexora-pipeline')
-  scan(pipeline, 'filesystem', 'detectors.yml', ['sample'], [['sample/release.env', 'registry', 2]], ['--fail'], 183)
+  scan(ghost, 'git', '../detectors.yml', ['file://.'], [['config/connector.yml', 'deploy', '2ce0bca6692a60d4af4980f7132cd6f8b2999d52']])
+  const pipeline = join(unpack('hhn-pipeline'), 'hhn-pipeline')
+  const pipelineFlags = ['--exclude-paths=scan-exclude.txt', '--fail']
+  scan(pipeline, 'filesystem', 'detectors.yml', ['.'], [['sample/release.env', 'registry', 2]], pipelineFlags, 183)
   call(process.execPath, ['validate.mjs', binary], pipeline)
-  scan(pipeline, 'filesystem', 'detectors.yml', ['README.md'], [], ['--fail'])
-  const final = clone('nexora-release', 4)
+  const sample = join(pipeline, 'sample/release.env')
+  const gitMetadata = join(pipeline, '.git')
+  mkdirSync(gitMetadata)
+  writeFileSync(join(gitMetadata, 'metadata-test'), readFileSync(sample))
+  writeFileSync(sample, '# Clean control\n')
+  scan(pipeline, 'filesystem', 'detectors.yml', ['.'], [], pipelineFlags)
+  call(process.execPath, ['validate.mjs', binary, '--clean'], pipeline)
+  const final = clone('hhn-release', 4)
   scan(final, 'filesystem', '../detectors.yml', ['config', 'src', 'incident', '.github', 'README.md'], [['config/runtime.env', 'api', 2]])
   scan(final, 'git', '../detectors.yml', ['file://.'], [
-    ['config/runtime.env', 'api', call('git', ['rev-parse', 'HEAD'], final).trim()],
-    ['config/legacy-release.env', 'deploy', 'bd0d59fde95314eadd45faef247389964a4b1e6b'],
+    ['config/runtime.env', 'api', 'c8afc1b775bb1834d762156bc73819afdfb6bfa1'],
+    ['config/legacy-release.env', 'deploy', '8352fb9ab4fe92e1169665e5377fc88b421561da'],
   ])
   console.log('TruffleHog v3.99.8: Setup, Bundles, Filesystem, historische Findings und CI-Exitcodes bestätigt.')
 } finally {
-  if (dirname(resolve(temporary)) === parent && basename(temporary).startsWith('nexora-verify-')) {
+  if (dirname(resolve(temporary)) === parent && basename(temporary).startsWith('hhn-verify-')) {
     rmSync(temporary, { recursive: true, force: true })
   }
 }

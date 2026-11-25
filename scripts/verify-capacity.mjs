@@ -37,7 +37,7 @@ try {
   }
   await Promise.all(teams.map(async ({ api }) => {
     await rpc(api, 'open_mission', { wid, mid: 1 })
-    const grade = await rpc(api, 'submit_answer', { wid, mid: 1, answer: { detector: 'NexoraLab', verification: 'unverified', credential: 'API' } })
+    const grade = await rpc(api, 'submit_answer', { wid, mid: 1, answer: { detector: 'HHNCampusLab', verification: 'unverified', credential: 'API' } })
     assert.equal(grade.correct, true)
   }))
   const { teams: results } = await rpc(admin, 'admin_board', { wid })

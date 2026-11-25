@@ -3,7 +3,7 @@
 
 **A TruffleHog Security Escape Room** für die Fallstudie Entwicklungswerkzeuge im Bachelor Wirtschaftsinformatik der Hochschule Heilbronn.
 
-Im fiktiven Nexora SOC untersuchen Studierende einen Credential-Vorfall. Sie verwenden **TruffleHog v3.99.8** lokal, analysieren Git-Historien und Logs, sichern eine CI-Pipeline und reichen einen Incident Report ein. Sieben Missionen sind für die Einzelteilnahme oder Zweierteams ausgelegt.
+Im Rollenspiel übernehmen Studierende die Incident Response der HHN Campus IT für einen fiktiven Vorfall am Campusportal der Hochschule Heilbronn. Sie verwenden **TruffleHog v3.99.8** lokal, analysieren Git-Historien und Logs, sichern eine CI-Pipeline und reichen einen Incident Report ein. Sieben Missionen sind für die Einzelteilnahme oder Zweierteams ausgelegt.
 
 ## Lokal starten
 
@@ -27,6 +27,10 @@ Supabase-Migrationen legen das Schema, RPCs und alle Missionsdaten an. Tabellen 
 | `VITE_TURNSTILE_SITE_KEY` | Optionaler öffentlicher Site Key für die Sicherheitsabfrage beim anonymen Beitritt |
 
 Der private Service-Role-Key bleibt in Supabase und wird von der Edge Function bezogen. Das Frontend baut nur Dateien unter `src/` und `public/` ein.
+
+## Aufgaben verteilen
+
+`npm run fixtures:prepare` erzeugt `public/downloads/hhn-campus-it-aufgaben.zip`. Das Paket enthält das Aufgabenblatt und die Übungsdateien für alle sieben Missionen. Es kann eigenständig über die Lernplattform der HHN verteilt werden. App-Code, Datenbankmigrationen und Musterlösungen bleiben im privaten Projekt. Die [Anleitung zum privaten Betrieb](docs/installation.md#privater-betrieb-und-weitergabe) beschreibt den Vercel-Zugriff.
 
 ## Prüfen und bereitstellen
 
@@ -64,5 +68,5 @@ Der Session-Timer ist standardmäßig auf **120 Minuten ab Beginn der Missionen*
 - [Lösungen für die Kursleitung](docs/solutions.md)
 - [Fehlerbehebung](docs/troubleshooting.md)
 
-Die Fixtures enthalten synthetische Nexora-Werte und verwenden keine fremden Systeme. Die Logs und IAM-Daten sind fiktiv.
+Die Fixtures enthalten synthetische Übungswerte und verwenden keine fremden Systeme. Die Logs und IAM-Daten sind fiktiv.
 

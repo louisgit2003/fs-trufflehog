@@ -1,1 +1,1 @@
-export const releaseEndpoint = 'https://release.nexora.example'
+export const releaseEndpoint = 'https://release.campus-it.hhn.example'

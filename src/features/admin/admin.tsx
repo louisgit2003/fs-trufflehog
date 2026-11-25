@@ -19,18 +19,18 @@ function csvValue(value: string | number) {
 
 function exportCsv(board: AdminBoard) {
   const rows = [
-    ['Team', 'Mitglieder', 'Missionen', 'Punkte', 'Fehlversuche', 'Hinweise', 'Einsatzzeit (Sek.)', 'Abgeschlossen am', 'Letzte Aktivität'],
+    ['Teilnehmer oder Team', 'Mitglieder', 'Missionen', 'Punkte', 'Fehlversuche', 'Hinweise', 'Einsatzzeit (Sek.)', 'Abgeschlossen am', 'Letzte Aktivität'],
     ...board.teams.map((team) => [team.name, team.members?.join(' · ') || '', team.totals.completed, team.totals.score,
       team.totals.wrong, team.totals.hints, team.elapsed ?? '', dateTime(team.completedAt), dateTime(team.lastActivity)]),
   ]
   const blob = new Blob(['\uFEFF', rows.map((row) => row.map(csvValue).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
-  const link = Object.assign(document.createElement('a'), { href: url, download: 'nexora-ergebnisse-' + board.session.joinCode + '.csv' })
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'hhn-ergebnisse-' + board.session.joinCode + '.csv' })
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function AdminLogin({ denied }: { denied: boolean }) {
+function AdminLogin() {
   const query = useQueryClient()
   const login = useMutation({
     mutationFn: async ({ email, password }: { email: string; password: string }) => {
@@ -46,7 +46,6 @@ function AdminLogin({ denied }: { denied: boolean }) {
   }
   return <section className="panel padded stack admin-login"><div className="panel-top">
     <span className="icon-tile"><KeyRound size={22} aria-hidden /></span><div><h1>Administration</h1><p className="muted">Anmeldung für die Kursleitung</p></div></div>
-    {denied && <p className="notice">Diese Anmeldung benötigt ein Konto mit Workshop-Admin-Rolle.</p>}
     <form className="form" onSubmit={submit}><label>E-Mail<input name="email" type="email" autoComplete="username" required /></label>
       <label>Passwort<input name="password" type="password" autoComplete="current-password" required /></label>
       <ErrorNotice error={login.error} /><Button type="submit" disabled={login.isPending}>{login.isPending ? 'Anmeldung läuft …' : 'Anmelden'}</Button>
@@ -156,7 +155,7 @@ function TeamControls({ team, data }: { team: AdminTeam; data: Data }) {
     <Button size="small" variant="outline" disabled={data.pending || progress?.status !== 'available' || progress.hints >= 3}
       onClick={() => data.run({ action: 'grant_hint', tid: team.id, mid })}>Kostenlosen Hinweis freigeben</Button>
   </div>
-    <ConfirmAction label="Team zurücksetzen" warning={'Fortschritt, Punkte, Hinweise und Versuche für ' + team.name + ' werden gelöscht.'}
+    <ConfirmAction label={team.mode === 'solo' ? 'Teilnehmer zurücksetzen' : 'Team zurücksetzen'} warning={'Fortschritt, Punkte, Hinweise und Versuche für ' + team.name + ' werden gelöscht.'}
       pending={data.pending} run={() => data.run({ action: 'reset_team', tid: team.id })} />
     <Attempts wid={data.board.session.id} team={team} />
   </div>
@@ -164,9 +163,9 @@ function TeamControls({ team, data }: { team: AdminTeam; data: Data }) {
 
 function TeamList({ data }: { data: Data }) {
   const [opened, setOpened] = useState<string | null>(null)
-  return <section className="panel padded stack"><div className="section-heading"><h2><UsersRound size={20} aria-hidden /> Teams und Fortschritt</h2>
+  return <section className="panel padded stack"><div className="section-heading"><h2><UsersRound size={20} aria-hidden /> Teilnehmer und Teams</h2>
     <Button size="small" variant="outline" type="button" onClick={() => exportCsv(data.board)}><Download size={17} aria-hidden /> Ergebnisse exportieren</Button></div>
-    {!data.board.teams.length ? <p className="muted">Noch keine Teams. Gib den Join-Code an die Teilnehmenden weiter.</p> :
+    {!data.board.teams.length ? <p className="muted">Die Teilnehmerliste füllt sich, sobald jemand mit dem Join-Code beitritt.</p> :
       <div className="team-list">{data.board.teams.map((team) => {
         const current = team.progress.find((item) => item.status === 'available')
         const currentLabel = data.board.missions.find((item) => item.id === current?.id)?.title || (team.completedAt ? 'Incident resolved' : 'Derzeit gesperrt')
@@ -186,7 +185,7 @@ function TeamList({ data }: { data: Data }) {
 
 function Results({ board }: { board: AdminBoard }) {
   return <section className="panel padded stack"><h2><CircleCheck size={20} aria-hidden /> Abschlussübersicht</h2>
-    <p>{board.teams.filter((team) => team.completedAt).length} von {board.teams.length} Teams haben den Incident abgeschlossen.</p>
+    <p>Abgeschlossene Einsätze {board.teams.filter((team) => team.completedAt).length} von {board.teams.length}</p>
     <div className="table-wrap" tabIndex={0} role="region" aria-label="Abschlussübersicht"><table><thead><tr>
       {['Team', 'Missionen', 'Punkte', 'Hinweise', 'Einsatzzeit'].map((item) => <th key={item} scope="col">{item}</th>)}
     </tr></thead><tbody>{[...board.teams].sort((a, b) => b.totals.completed - a.totals.completed || b.totals.score - a.totals.score).map((team) => <tr key={team.id}>
@@ -216,7 +215,7 @@ function Session({ id }: { id: string }) {
       <div className="invite"><code aria-label="Join-Code">{session.joinCode}</code><CopyButton value={session.joinCode} /></div>
     </header>
     {board.isRefetchError && <p className="notice error" role="status">Live-Verbindung unterbrochen. Angezeigt wird der letzte bekannte Stand.</p>}
-    <div className="stats stats-four">{[['Teilnehmende', participants], ['Teams', teams.length], ['Ø Fortschritt', avgProgress + ' %'], ['Ø Punkte', avgScore]]
+    <div className="stats stats-four">{[['Teilnehmende', participants], ['Zweierteams', teams.filter((team) => team.mode === 'pair').length], ['Ø Fortschritt', avgProgress + ' %'], ['Ø Punkte', avgScore]]
       .map(([label, value]) => <div key={label} className="stat panel"><span>{label}</span><strong>{value}</strong></div>)}</div>
     <ErrorNotice error={action.error} />
     {action.isSuccess && <p className="notice success" role="status">Workshop aktualisiert.</p>}
@@ -234,12 +233,12 @@ export function Admin({ auth, userId }: { auth: 'loading' | 'guest' | 'signed-in
   const logout = useMutation({ mutationFn: async () => { const { error } = await client().auth.signOut(); if (error) throw error },
     onSuccess: () => query.removeQueries({ queryKey: ['workshop-role'] }) })
   const validId = !id || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
-  return <Shell right={<><Link to="/">Teilnahme</Link>{role.data && <Button variant="ghost" size="small" onClick={() => logout.mutate()}>Abmelden</Button>}</>}>
+  return <Shell right={<><Link to="/">Teilnehmer</Link>{role.data && <Button variant="ghost" size="small" onClick={() => logout.mutate()}>Abmelden</Button>}</>}>
     <ErrorNotice error={logout.error} />
     {!backend ? <p className="notice error" role="alert">Supabase ist für diese Umgebung noch nicht konfiguriert.</p>
       : auth === 'loading' || (auth === 'signed-in' && role.isPending) ? <Loading />
       : role.isError ? <ErrorNotice error={role.error} />
-      : !role.data ? <AdminLogin denied={auth === 'signed-in'} />
+      : !role.data ? <AdminLogin />
       : !validId ? <p className="notice error" role="alert">Der Workshop-Link ist ungültig.</p>
       : id ? <Session key={id} id={id} /> : <Overview />}
   </Shell>
