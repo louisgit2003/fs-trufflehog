@@ -180,6 +180,81 @@ test('Historische Commits der aktuellen und vorherigen Übungspakete bleiben bew
   } finally { await db.close() }
 })
 
+test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschritt und Punkte nicht', async () => {
+  const db = await setup()
+  try {
+    await asUser(db, admin, false)
+    const wid = await scalar(db, "public.create_workshop('Campus-Vertiefungen',120)")
+    const { session } = await scalar(db, 'public.admin_board($1)', [wid])
+    await asUser(db, student)
+    await scalar(db, "public.join_workshop($1,'Lea',null,'solo')", [session.joinCode])
+    const board = () => scalar(db, 'public.student_board($1)', [wid])
+    const grade = (id, answer) => scalar(db, 'public.submit_answer($1,$2::smallint,$3::jsonb)', [wid, id, JSON.stringify(answer)])
+    const answers = {
+      8: { rootPath: '.env', rootType: 'api', rootLine: '2', backupPath: 'backup\\alt.conf', backupType: 'registry',
+        backupLine: '3', detector: 'HHNCampusLab', verifiedMeaning: 'unchecked' },
+      9: { commit: '41ec99a', author: 'Lea Beispiel', committer: 'HHN Campus IT Training',
+        authorTime: '2026-01-12T08:45:00+00:00', attribution: 'metadata', firstAction: 'rotate' },
+      10: { unverifiedCount: '2', verifiedCount: '0', retryCase: 'V-23', verifiedMeaning: 'unchecked' },
+      11: { fullCount: '4', filteredCount: '2', remainingFiles: ['src/payment.env', 'integration/tests-artifacts/receipt.env'],
+        filterCaveat: 'scope' },
+      12: { stagedValue: 'blocked', editedOnly: 'blocked', restagedClean: 'accepted', hookSource: 'index' },
+    }
+    const initial = await board()
+    assert.equal(initial.missions.length, 7)
+    assert.deepEqual(initial.optionalMissions.map((mission) => [mission.id, mission.optional_after, mission.status]),
+      [[8, 2, 'locked'], [9, 3, 'locked'], [10, 4, 'locked'], [11, 2, 'locked'], [12, 6, 'locked']])
+    assert.ok(initial.optionalMissions.every((mission) => !mission.explanation && !mission.hints.length))
+
+    await asUser(db, admin, false)
+    const tid = (await scalar(db, 'public.admin_board($1)', [wid])).teams[0].id
+    const complete = (id) => scalar(db, "public.admin_action($1,'complete',$2,$3::smallint)", [wid, tid, id])
+    await scalar(db, "public.admin_action($1,'start')", [wid])
+    await asUser(db, student)
+    await assert.rejects(grade(8, answers[8]), /nicht verfügbar/)
+
+    await asUser(db, admin, false)
+    await complete(2)
+    await asUser(db, student)
+    const afterTwo = await board()
+    assert.deepEqual(afterTwo.optionalMissions.filter((mission) => mission.status === 'available').map((mission) => mission.id), [8, 11])
+    assert.equal(await scalar(db, 'public.use_hint($1,8::smallint)', [wid]), 1)
+    const wrong = await grade(8, { ...answers[8], backupLine: '2' })
+    assert.deepEqual(wrong, { correct: false, fields: ['backupLine'] })
+    assert.equal((await grade(8, answers[8])).correct, true)
+    const afterOptional = await board()
+    assert.equal(afterOptional.optionalMissions[0].hints[0].cost, 0)
+    assert.equal(afterOptional.optionalMissions[0].status, 'completed')
+    assert.equal(afterOptional.totals.score, afterTwo.totals.score)
+    assert.equal(afterOptional.totals.completed, 1)
+
+    await asUser(db, admin, false)
+    await scalar(db, "public.admin_action($1,'disable',null,11::smallint)", [wid])
+    await asUser(db, student)
+    await assert.rejects(grade(11, answers[11]), /nicht verfügbar/)
+    await asUser(db, admin, false)
+    await scalar(db, "public.admin_action($1,'enable',null,11::smallint)", [wid])
+    for (const id of [1, 3, 4, 5, 6]) await complete(id)
+    await asUser(db, student)
+    for (const id of [9, 10, 11]) assert.equal((await grade(id, answers[id])).correct, true)
+    assert.equal((await board()).team.completedAt, null)
+
+    await asUser(db, admin, false)
+    await complete(7)
+    await asUser(db, student)
+    const resolved = await board()
+    assert.ok(resolved.team.completedAt)
+    assert.equal(resolved.totals.completed, 7)
+    assert.equal(resolved.optionalMissions.at(-1).status, 'available')
+    assert.equal((await grade(12, answers[12])).correct, true)
+    const all = await board()
+    assert.equal(all.team.completedAt, resolved.team.completedAt)
+    assert.equal(all.totals.completed, 7)
+    assert.equal(all.totals.score, resolved.totals.score)
+    assert.ok(all.optionalMissions.every((mission) => mission.status === 'completed' && mission.explanation))
+  } finally { await db.close() }
+})
+
 test('Workflow wird strukturell geprüft. Unsichere oder wirkungslose Varianten fallen durch.', async () => {
   const source = await readFile(new URL('../exercises/mission-06/reference.yml', import.meta.url), 'utf8')
   const instructions = await readFile(new URL('../src/features/missions/content.ts', import.meta.url), 'utf8')

@@ -28,6 +28,8 @@ Als Hintergrund zur fiktiven Mission 5 dient die öffentliche Analyse der Shai-H
 
 ## Nachbesprechung
 
+Für Gruppen mit Zeitreserve lassen sich einzelne [Vertiefungen](exercises.md#optionale-vertiefungen) freigeben. Alle fünf zusammen brauchen etwa 55 Minuten. Plane sie als Auswahl, Folgetermin oder Hausaufgabe. Der Incident Report beendet den Pflichtteil.
+
 Vergleicht das Finden und das Prüfen eines Credentials. Diskutiert, wie Secrets aus aktuellen Dateien, Git-Historie und externen Kopien entfernt werden und warum der Widerruf in der Regel zuerst nötig ist. Vergleicht IAM-Berechtigungen für Produktion und Staging. Lasst jedes Team eine praktikable Präventionsmaßnahme aus seinem Report begründen.
 
 [Leitstand](admin-guide.md) · [Übungen](exercises.md) · [Lösungen](solutions.md)

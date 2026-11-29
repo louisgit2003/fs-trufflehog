@@ -92,3 +92,7 @@ supabase functions deploy grade-pipeline --no-verify-jwt --use-api
 
 Sobald die Migration und die Edge Function veröffentlicht sind, pushe die Änderungen auf den Production Branch des Vercel-Projekts. Prüfe einen Einzelbeitritt mit kurzem Anzeigenamen und die Referenz-YAML in Mission 6. Die Migration lässt vorhandene Workshops und Fortschritte bestehen. Bereits ausgegebene Join-Codes und die Commit-IDs früherer Übungspakete bleiben gültig.
 
+## Update für die Campus-IT-Vertiefungen
+
+Wende vor dem Vercel-Deployment die neue Supabase-Migration für die Vertiefungen mit `supabase db push --remote` an. Der bestehende Edge-Workflow für Mission 6 ist von diesem Update unabhängig. Bereits absolvierte Pflichtmissionen zählen für die Freischaltung der Vertiefungen.
+

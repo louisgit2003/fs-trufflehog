@@ -12,5 +12,7 @@ Git-Bundles, Logs und Credentials sind synthetische Workshop-Daten. Erfasse im F
 
 [Übungsübersicht](exercises.md) · [Fehlerbehebung](troubleshooting.md)
 
+Unter **Vertiefungen** findest du nach passenden Pflichtmissionen zusätzliche Aufgaben. Sie werden separat in der Einsatzübersicht abgehakt und haben kostenlose Hinweise.
+
 Wenn die Kursleitung das eigenständige Aufgabenpaket verteilt, findest du die Bearbeitungsschritte in `AUFGABEN.md` im entpackten ZIP.
 

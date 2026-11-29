@@ -3,7 +3,7 @@
 
 **A TruffleHog Security Escape Room** für die Fallstudie Entwicklungswerkzeuge im Bachelor Wirtschaftsinformatik der Hochschule Heilbronn.
 
-Im Rollenspiel übernehmen Studierende die Incident Response der HHN Campus IT für einen fiktiven Vorfall am Campusportal der Hochschule Heilbronn. Sie verwenden **TruffleHog v3.99.8** lokal, analysieren Git-Historien und Logs, sichern eine CI-Pipeline und reichen einen Incident Report ein. Sieben Missionen sind für die Einzelteilnahme oder Zweierteams ausgelegt.
+Im Rollenspiel übernehmen Studierende die Incident Response der HHN Campus IT für einen fiktiven Vorfall am Campusportal der Hochschule Heilbronn. Sie verwenden **TruffleHog v3.99.8** lokal, analysieren Git-Historien und Logs, sichern eine CI-Pipeline und reichen einen Incident Report ein. Sieben Pflichtmissionen und fünf optionale Vertiefungen sind für die Einzelteilnahme oder Zweierteams ausgelegt.
 
 ## Lokal starten
 
@@ -30,7 +30,7 @@ Der private Service-Role-Key bleibt in Supabase und wird von der Edge Function b
 
 ## Aufgaben verteilen
 
-`npm run fixtures:prepare` erzeugt `public/downloads/hhn-campus-it-aufgaben.zip`. Das Paket enthält das Aufgabenblatt und die Übungsdateien für alle sieben Missionen. Es kann eigenständig über die Lernplattform der HHN verteilt werden. App-Code, Datenbankmigrationen und Musterlösungen bleiben im privaten Projekt. Die [Anleitung zum privaten Betrieb](docs/installation.md#privater-betrieb-und-weitergabe) beschreibt den Vercel-Zugriff.
+`npm run fixtures:prepare` erzeugt `public/downloads/hhn-campus-it-aufgaben.zip`. Das Paket enthält das Aufgabenblatt und die Übungsdateien für die sieben Pflichtmissionen und fünf Vertiefungen. Es kann eigenständig über die Lernplattform der HHN verteilt werden. App-Code, Datenbankmigrationen und Musterlösungen bleiben im privaten Projekt. Die [Anleitung zum privaten Betrieb](docs/installation.md#privater-betrieb-und-weitergabe) beschreibt den Vercel-Zugriff.
 
 ## Prüfen und bereitstellen
 

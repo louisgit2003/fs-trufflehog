@@ -56,7 +56,11 @@ function scan(cwd, source, config, paths, expected, extra = [], exitCode = 0) {
 try {
   assert.match(call(binary, ['--version'], root), /\b3\.99\.8\b/)
   const handout = unzipSync(readFileSync(join(root, 'public/downloads/hhn-campus-it-aufgaben.zip')))
-  const exerciseFiles = ['setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'findings.csv', 'incident.log', 'hhn-pipeline.zip', 'hhn-release.zip']
+  const exerciseFiles = [
+    'setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'findings.csv', 'incident.log',
+    'hhn-pipeline.zip', 'hhn-release.zip', 'hhn-json-belege.zip', 'hhn-commit-spur.zip',
+    'hhn-pruefprotokoll.csv', 'hhn-mensa-scan.zip', 'hhn-index-hook.zip',
+  ]
   assert.deepEqual(Object.keys(handout).sort(), ['AUFGABEN.md', ...exerciseFiles].sort())
   for (const name of exerciseFiles) {
     assert.deepEqual(Buffer.from(handout[name]), readFileSync(join(root, 'public/downloads', name)))
@@ -92,7 +96,59 @@ try {
     ['config/runtime.env', 'api', 'c8afc1b775bb1834d762156bc73819afdfb6bfa1'],
     ['config/legacy-release.env', 'deploy', '8352fb9ab4fe92e1169665e5377fc88b421561da'],
   ])
-  console.log('TruffleHog v3.99.8: Setup, Bundles, Filesystem, historische Findings und CI-Exitcodes bestätigt.')
+
+  const evidence = unpack('hhn-json-belege')
+  scan(evidence, 'filesystem', 'detectors.yml', ['hhn-campus-app'], [
+    ['hhn-campus-app/.env', 'api', 2], ['hhn-campus-app/backup/alt.conf', 'registry', 3],
+  ])
+  const verified = call(binary, ['filesystem', '--config=detectors.yml', ...scanFlags.filter((flag) => flag !== '--results=unverified'),
+    '--results=verified', 'hhn-campus-app'], evidence)
+  assert.equal(verified.trim(), '')
+
+  const attribution = clone('hhn-commit-spur', 3)
+  const attributedCommit = '41ec99ab5282e17bb6695368f614be29a7438c08'
+  scan(attribution, 'git', '../detectors.yml', ['file://.'], [['config/archive.env', 'deploy', attributedCommit]])
+  const [author, authoredAt, committer, committedAt] = call('git', ['show', '--no-patch', '--format=%an|%aI|%cn|%cI', attributedCommit], attribution).trim().split('|')
+  assert.deepEqual([author, new Date(authoredAt).toISOString(), committer, new Date(committedAt).toISOString()],
+    ['Lea Beispiel', '2026-01-12T08:45:00.000Z', 'HHN Campus IT Training', '2026-01-12T09:00:00.000Z'])
+
+  const mensa = unpack('hhn-mensa-scan')
+  const runtime = [
+    ['hhn-mensa/src/payment.env', 'deploy', 2],
+    ['hhn-mensa/integration/tests-artifacts/receipt.env', 'api', 2],
+  ]
+  scan(mensa, 'filesystem', 'detectors.yml', ['hhn-mensa'], [
+    ...runtime,
+    ['hhn-mensa/tests/mock.env', 'api', 2], ['hhn-mensa/tests/snapshots/mock.env', 'registry', 2],
+  ])
+  writeFileSync(join(mensa, 'scan-exclude.txt'), '(^|[/\\\\])tests[/\\\\]\n')
+  scan(mensa, 'filesystem', 'detectors.yml', ['hhn-mensa'], runtime, ['--exclude-paths=scan-exclude.txt'])
+
+  const hook = clone('hhn-index-hook', 1)
+  const beforeHook = call('git', ['rev-parse', 'HEAD'], hook)
+  call('git', ['config', 'core.hooksPath', 'hooks'], hook)
+  call('git', ['config', 'user.name', 'HHN QA'], hook)
+  call('git', ['config', 'user.email', 'qa@campus-it.hhn.example'], hook)
+  const attempt = (expected) => {
+    const result = spawnSync('git', ['-c', 'commit.gpgSign=false', 'commit', '-m', 'Campus App probe'], {
+      cwd: hook, encoding: 'utf8', env: { ...process.env, TRUFFLEHOG_BIN: binary },
+    })
+    assert.equal(result.status, expected, result.stderr || result.error?.message || result.stdout)
+    if (expected) {
+      assert.match(result.stderr, /Commit blockiert: synthetisches Finding im Git-Index/)
+      assert.equal(call('git', ['rev-parse', 'HEAD'], hook), beforeHook)
+    }
+  }
+  writeFileSync(join(hook, 'probe.env'), readFileSync(join(dirname(hook), 'testwert.env')))
+  call('git', ['add', 'probe.env'], hook)
+  attempt(1)
+  const clean = 'CAMPUS_API_TOKEN=from-runtime'
+  writeFileSync(join(hook, 'probe.env'), clean + '\n')
+  attempt(1)
+  call('git', ['add', 'probe.env'], hook)
+  attempt(0)
+  assert.equal(call('git', ['show', 'HEAD:probe.env'], hook).trim(), clean)
+  console.log('TruffleHog v3.99.8: Pflichtmissionen und Vertiefungen mit reproduzierbaren Scans und Git-Commits geprüft.')
 } finally {
   if (dirname(resolve(temporary)) === parent && basename(temporary).startsWith('hhn-verify-')) {
     rmSync(temporary, { recursive: true, force: true })

@@ -105,3 +105,45 @@ Wähle die beiden Credential-Typen **API** und **Deploy**, die beiden Tabellenpf
 
 **Beispiel für das Fazit des Incident Reports.** Die Git-Historie belegt die frühere Exposition des produktiven Deploy-Credentials. Die Timeline verzeichnet um 09:03 einen unerwarteten Deployment-Versuch. Aus den vorliegenden Logs ergibt sich keine Zuordnung zu diesem Credential und kein Beleg für einen erfolgreichen Rollout. Zur Klärung müssen IAM- und Deployment-Audit-Logs korreliert werden.
 
+## 8. JSON-Findings auswerten
+
+| Pfad relativ zu `hhn-campus-app` | Zeile | Typ |
+| --- | ---: | --- |
+| `.env` | 2 | API |
+| `backup/alt.conf` | 3 | Registry |
+
+Beide Findings weisen `HHNCampusLab` als lokalen Detector aus. `DetectorName: CustomRegex` bezeichnet den generischen Typ. `Verified: false` bedeutet bei den verwendeten Flags, dass der Scanner das Muster erkannt und die Verifikation übersprungen hat.
+
+## 9. Wer steht im Commit?
+
+Der Git-Scan findet `config/archive.env` im Commit `41ec99ab5282e17bb6695368f614be29a7438c08`. Die ersten sieben Zeichen `41ec99a` genügen im Formular. `git show --no-patch --format="%an | %aI | %cn | %cI" 41ec99a` ergibt:
+
+```text
+Lea Beispiel | 2026-01-12T08:45:00Z | HHN Campus IT Training | 2026-01-12T09:00:00Z
+```
+
+Das Git-Objekt enthält getrennte Autoren- und Committerangaben. Ein tatsächlicher Zugriff am Dienst müsste über Auditdaten untersucht werden. Die sofortige Eindämmung eines vergleichbaren echten Fundes beginnt mit Widerruf und Rotation des exponierten Credentials.
+
+## 10. Verification richtig lesen
+
+**2** Findings mit `--results=unverified`, **0** mit `--results=verified`. Beide Befehle verwenden `--no-verification`. Die leere zweite Ausgabe lässt keine Aussage über die Gültigkeit der Werte zu. Im getrennten simulierten Protokoll bleibt **V-23** nach einer Zeitüberschreitung offen und braucht einen erneuten Prüfschritt. V-24 wurde bewusst übersprungen. V-22 ist ein dokumentiertes negatives Prüfergebnis.
+
+## 11. Testpfade gezielt filtern
+
+Der Gesamtbefund enthält **4** Findings. Mit einer Zeile wie `(^|[/\\])tests[/\\]` in `scan-exclude.txt` bleiben **2** Findings. Das Muster erfasst den Verzeichnisbestandteil `tests` unabhängig vom Pfadtrenner und lässt `tests-artifacts` im Scope.
+
+- `src/payment.env` liefert ein Deploy-Finding.
+- `integration/tests-artifacts/receipt.env` liefert ein API-Finding.
+
+Die übrigen Treffer `tests/mock.env` und `tests/snapshots/mock.env` verschwinden durch den Ausschluss aus dem Ergebnis. Sie müssen in einem separaten Test-Fixture-Scan beurteilt werden.
+
+## 12. Pre-Commit und Git-Index
+
+| Versuch | Beobachtung | Stand im Index |
+| --- | --- | --- |
+| Mit vorgemerkt künstlichem Credential | Blockiert | Testwert |
+| Nach Änderung im Editor ohne `git add` | Blockiert | Weiterhin Testwert |
+| Nach erneutem `git add` | Commit erstellt | Bereinigter Wert |
+
+Der Hook legt eine temporäre Kopie der vorgemerkten Dateiinhalte an. Wenn TruffleHog darin ein Finding erkennt, blockiert der Hook den Commit. Der zweite Versuch zeigt den Unterschied zwischen dem Arbeitsbaum im Editor und der Fassung im Index. Ein serverseitiger CI-Scan bleibt als weitere Schutzschicht sinnvoll. [Git-Dokumentation zum Pre-Commit-Hook](https://git-scm.com/docs/githooks)
+

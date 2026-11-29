@@ -38,9 +38,9 @@ function git(cwd, args, hour = 0) {
   return result.stdout.trim()
 }
 
-function commit(cwd, title, hour) {
+function commit(cwd, title, hour, options = []) {
   git(cwd, ['add', '--all'])
-  git(cwd, ['commit', '--no-verify', '-m', title], hour)
+  git(cwd, ['commit', '--no-verify', ...options, '-m', title], hour)
   return git(cwd, ['rev-parse', 'HEAD'])
 }
 
@@ -75,14 +75,14 @@ function archive(name, files) {
   publish(name + '.zip', zipSync(entries, { level: 6 }))
 }
 
-function bundle(name, prepare) {
+function bundle(name, prepare, extras = {}) {
   const cwd = join(temporary, name)
   mkdirSync(cwd)
   git(cwd, ['init', '--template=', '--object-format=sha1', '--initial-branch=main'])
   const evidence = prepare(cwd)
   const file = join(temporary, name + '.bundle')
   git(cwd, ['bundle', 'create', file, 'refs/heads/main', 'HEAD'])
-  archive(name, { [name + '.bundle']: readFileSync(file), 'detectors.yml': source('detectors.yml') })
+  archive(name, { [name + '.bundle']: readFileSync(file), 'detectors.yml': source('detectors.yml'), ...extras })
   return evidence
 }
 
@@ -120,8 +120,36 @@ try {
     commit(cwd, 'Collect Campus IT Evidence', 3)
     return leak
   })
+
+  archive('hhn-json-belege', {
+    'detectors.yml': source('detectors.yml'),
+    'hhn-campus-app/.env': source('extra-json/project/campus.env'),
+    'hhn-campus-app/backup/alt.conf': source('extra-json/project/backup/alt.conf'),
+    'hhn-campus-app/README.md': source('extra-json/project/README.md'),
+  })
+  const attribution = bundle('hhn-commit-spur', (cwd) => {
+    write(cwd, 'README.md', '# HHN Campus-App\n\nFiktives Repository zur Auswertung von Commit-Metadaten.\n')
+    commit(cwd, 'Initialize Campus App', 0)
+    write(cwd, 'config/archive.env', source('extra-attribution/archive.env'))
+    const exposure = commit(cwd, 'Import archived deployment settings', 1, [
+      '--author=Lea Beispiel <lea@campus-it.hhn.example>', '--date=2026-01-12T08:45:00Z',
+    ])
+    rmSync(join(cwd, 'config/archive.env'))
+    write(cwd, 'config/runtime.env', 'CAMPUS_DEPLOY_TOKEN=from-runtime\n')
+    commit(cwd, 'Switch to runtime configuration', 2)
+    return exposure
+  })
+  publish('hhn-pruefprotokoll.csv', source('extra-verification/pruefprotokoll.csv'))
+  archive('hhn-mensa-scan', { 'detectors.yml': source('detectors.yml'), ...collect(join(exercises, 'extra-filter/project'), 'hhn-mensa/') })
+  bundle('hhn-index-hook', (cwd) => {
+    cpSync(join(exercises, 'extra-hook/project'), cwd, { recursive: true })
+    write(cwd, 'detectors.yml', source('detectors.yml'))
+    git(cwd, ['add', '--all'])
+    git(cwd, ['update-index', '--chmod=+x', '--', 'hooks/pre-commit'])
+    git(cwd, ['commit', '--no-verify', '-m', 'Prepare Campus App commit workshop'])
+  }, { 'testwert.env': source('extra-hook/testwert.env') })
   archive('hhn-campus-it-aufgaben', { 'AUFGABEN.md': readFileSync(join(root, 'docs', 'aufgaben.md')), ...packages })
-  console.log('Übungspakete erstellt. Reproduzierbare Nachweise:', { first, ghost, final })
+  console.log('Übungspakete erstellt. Reproduzierbare Nachweise:', { first, ghost, final, attribution })
 } finally {
   const resolved = resolve(temporary)
   if (dirname(resolved) === parent && basename(resolved).startsWith('hhn-workshop-')) {

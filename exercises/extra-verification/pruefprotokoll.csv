@@ -1,0 +1,5 @@
+FALL;VERIFIKATIONSDIENST;SIMULIERTES ERGEBNIS
+V-21;Prüfung ausgeführt;Gültigkeit vom Dienst bestätigt
+V-22;Prüfung ausgeführt;Dienst hat ein abgelaufenes Credential gemeldet
+V-23;Prüfung versucht;Zeitüberschreitung beim Dienst
+V-24;Prüfung übersprungen;Nur Mustererkennung im lokalen Scan

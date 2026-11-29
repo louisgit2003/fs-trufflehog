@@ -1,7 +1,10 @@
 
 import incidentEvidence from '../../../exercises/mission-05/incident.log?raw'
+import verificationReport from '../../../exercises/extra-verification/pruefprotokoll.csv?raw'
 
 const flags = '--no-verification --results=unverified --no-update --json --fail-on-scan-errors'
+const scanCampusApp = 'trufflehog filesystem --config=detectors.yml ' + flags + ' hhn-campus-app'
+const scanMensa = 'trufflehog filesystem --config=detectors.yml ' + flags
 
 type Download = { file: string; label: string }
 type Resource = { briefing: string; directions: string; downloads: Download[]; commands?: { label: string; value: string }[] }
@@ -34,12 +37,12 @@ export const missionResources: Record<number, Resource> = {
     downloads: [{ file: 'findings.csv', label: 'Triage-Tabelle als CSV' }],
   },
   5: {
-    briefing: 'Der Runner hat nach einer Änderung des Dependency-Baums ungewöhnliche Prozesse registriert. Rekonstruiere den Ablauf anhand der simulierten Logs und entscheide, wie die HHN Campus IT reagieren sollte. Die Übung ist von der npm-Kampagne Shai-Hulud inspiriert.',
+    briefing: 'Der Build-Runner des Campusportals hat nach einer Änderung des Dependency-Baums ungewöhnliche Prozesse registriert. Rekonstruiere den Ablauf anhand der simulierten Logs und entscheide, wie die HHN Campus IT reagieren sollte. Die Übung ist von der npm-Kampagne Shai-Hulud inspiriert.',
     directions: 'Das Protokoll ist fiktiv. Für diese Auswertung benötigst du nur die Zeitstempel und die beobachteten Ereignisse.',
     downloads: [{ file: 'incident.log', label: 'Incident-Log herunterladen' }],
   },
   6: {
-    briefing: 'Ergänze die Datei .github/workflows/scan.yml. Behalte Checkout, die beiden Trigger und Leserechte bei. Ergänze einen einzelnen Run-Schritt, der bei einem Finding den Job stoppt.',
+    briefing: 'Sichere die Release-Pipeline des Campusportals. Ergänze in .github/workflows/scan.yml einen einzelnen Run-Schritt, der bei einem Finding den Job stoppt. Behalte Checkout, die beiden Trigger und Leserechte bei.',
     directions: 'Entpacke das ZIP und ergänze die Workflow-Datei. Der Scan prüft den Arbeitsbaum und schließt die Git-Metadaten aus. Teste zunächst mit dem synthetischen Finding und danach mit node validate.mjs --clean, nachdem du den Testwert aus sample/release.env entfernt hast. Reiche die vollständige YAML-Datei zur Strukturprüfung ein.',
     downloads: [{ file: 'hhn-pipeline.zip', label: 'Pipeline-Starter herunterladen' }],
     commands: [
@@ -54,6 +57,51 @@ export const missionResources: Record<number, Resource> = {
     commands: [{ label: 'Incident-Repository klonen', value: 'git clone hhn-release.bundle hhn-release\ncd hhn-release' },
       { label: 'Filesystem-Scan', value: 'trufflehog filesystem --config=../detectors.yml ' + flags + ' config src incident .github README.md' },
       { label: 'Git-History-Scan', value: 'trufflehog git --config=../detectors.yml ' + flags + ' file://.' }],
+  },
+  8: {
+    briefing: 'Die HHN Campus IT hat eine Kopie der Campus-App samt alter Sicherung erhalten. Ordne beide JSON-Findings den richtigen Dateien, Typen und Zeilen zu. Melde den lokalen Detector und interpretiere den Verification-Status.',
+    directions: 'Entpacke das JSON-Paket und führe den Scan aus dem Paketordner aus. Gib Pfade relativ zu hhn-campus-app an. Die Credential-Typen ergeben sich aus dem Kontext der betroffenen Zeilen. Übernimm nur die Metadaten.',
+    downloads: [{ file: 'hhn-json-belege.zip', label: 'Campus-App für den JSON-Scan' }],
+    commands: [{ label: 'Filesystem-Scan mit JSON-Ausgabe', value: scanCampusApp }],
+  },
+  9: {
+    briefing: 'Die HHN Campus IT untersucht einen historischen Deploy-Fund in der Campus-App. Ermittle den Commit, den Autor, den Committer und den Autorzeitpunkt. Entscheide, was diese Metadaten für die Untersuchung belegen und welche Sofortmaßnahme folgt.',
+    directions: 'Klone das lokale Bundle. Ermittle den Commit im TruffleHog-Ergebnis. Ersetze FUND-COMMIT im Git-Befehl durch die gefundene Commit-ID. Der Befehl zeigt Autor, Autorzeitpunkt, Committer und Committerzeitpunkt in dieser Reihenfolge.',
+    downloads: [{ file: 'hhn-commit-spur.zip', label: 'Campus-App mit Commit-Historie' }],
+    commands: [
+      { label: 'Repository klonen', value: 'git clone hhn-commit-spur.bundle hhn-commit-spur\ncd hhn-commit-spur' },
+      { label: 'Git-Scan', value: 'trufflehog git --config=../detectors.yml ' + flags + ' file://.' },
+      { label: 'Commit-Metadaten auslesen', value: 'git show --no-patch --format="%an | %aI | %cn | %cI" FUND-COMMIT' },
+    ],
+  },
+  10: {
+    briefing: 'Die HHN Campus IT vergleicht zwei lokale Scans der Campus-App mit einem simulierten Verifikationsprotokoll. Zähle die JSON-Findings pro Filter und entscheide, welcher dokumentierte Verifikationsversuch wiederholt werden sollte.',
+    directions: 'Verwende die Campus-App aus dem JSON-Paket. Die Scans laufen beide mit deaktivierter Verifikation. Das CSV ist ein separates, simuliertes Protokoll. Es dokumentiert keine Verifikation der im Labor verwendeten Werte.',
+    downloads: [{ file: 'hhn-json-belege.zip', label: 'Campus-App für die lokalen Scans' }, { file: 'hhn-pruefprotokoll.csv', label: 'Simuliertes Prüfprotokoll' }],
+    commands: [
+      { label: 'Scanausgabe für unverified', value: scanCampusApp },
+      { label: 'Scanausgabe für verified', value: scanCampusApp.replace('--results=unverified', '--results=verified') },
+    ],
+  },
+  11: {
+    briefing: 'Die HHN Campus IT prüft das fiktive Mensa-Guthaben-Modul. Erhebe zuerst alle Findings. Filtere anschließend nur den Ordner tests aus, einschließlich seiner Unterordner. Das anders benannte Integrationsverzeichnis tests-artifacts gehört weiter zum Scan.',
+    directions: 'Entpacke das Archiv und arbeite im Paketordner. Erstelle vor dem zweiten Scan die Textdatei scan-exclude.txt mit einem regulären Ausdruck für den Ordner tests. Melde beide Trefferzahlen und die verbleibenden Pfade relativ zu hhn-mensa.',
+    downloads: [{ file: 'hhn-mensa-scan.zip', label: 'Quellcode des Mensa-Guthaben-Moduls' }],
+    commands: [
+      { label: 'Vollständiger Filesystem-Scan', value: scanMensa + ' hhn-mensa' },
+      { label: 'Scan mit Pfadfilter', value: scanMensa + ' --exclude-paths=scan-exclude.txt hhn-mensa' },
+    ],
+  },
+  12: {
+    briefing: 'Die HHN Campus IT testet einen lokalen Schutz für Commits der Campus-App. Beobachte, ob der vorbereitete Hook einen Testwert im Index blockiert, ob eine bloße Änderung im Arbeitsbaum reicht und was nach erneutem Vormerken passiert.',
+    directions: 'Arbeite ausschließlich in der lokalen Übungskopie. Git, Node.js und TruffleHog müssen im PATH liegen. Führe die erste Probe mit dem vorgemerkten Testwert aus. Ersetze danach den Wert in probe.env im Editor durch einen Platzhalter, ohne erneut git add auszuführen. Wiederhole den Commit-Versuch. Merke die bereinigte Datei anschließend vor und versuche den Commit erneut.',
+    downloads: [{ file: 'hhn-index-hook.zip', label: 'Campus-App mit Pre-Commit-Hook' }],
+    commands: [
+      { label: 'Übungskopie einrichten', value: 'git clone hhn-index-hook.bundle hhn-index-hook\ncd hhn-index-hook\ngit config user.name "HHN Übung"\ngit config user.email "workshop@campus-it.hhn.example"\ngit config core.hooksPath hooks' },
+      { label: 'Testwert vormerken und ersten Commit versuchen', value: 'cp ../testwert.env probe.env\ngit add probe.env\ngit commit -m "Probe für Campus-App"' },
+      { label: 'Nach dem Editieren zunächst ohne git add prüfen', value: 'git commit -m "Arbeitsbaumprobe"' },
+      { label: 'Bereinigten Inhalt vormerken und prüfen', value: 'git add probe.env\ngit commit -m "Bereinigter Campus-App-Stand"' },
+    ],
   },
 }
 
@@ -74,4 +122,6 @@ export const timeline = [
 ]
 
 export const incidentLog = incidentEvidence.trim().split(/\r?\n/).slice(1)
+
+export const verificationCases = verificationReport.trim().split(/\r?\n/).slice(1).map((line) => line.split(';'))
 

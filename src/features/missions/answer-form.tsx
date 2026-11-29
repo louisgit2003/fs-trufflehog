@@ -5,12 +5,23 @@ import { motion } from 'motion/react'
 import { Button } from '../../components/ui/button'
 import { ErrorNotice } from '../../components/shared'
 import type { Answer, Grade } from '../../lib/workshop'
-import { findings, incidentLog, timeline } from './content'
+import { findings, incidentLog, timeline, verificationCases } from './content'
 
 type Option = [id: string, label: string]
 
 function TextField({ id, label, placeholder }: { id: string; label: string; placeholder?: string }) {
   return <label>{label}<input name={id} required maxLength={120} placeholder={placeholder} spellCheck={false} /></label>
+}
+
+function CountField({ id, label }: { id: string; label: string }) {
+  return <label>{label}<input name={id} type="number" min={0} max={9999} step={1} required /></label>
+}
+
+function SelectField({ name, label, options }: { name: string; label: string; options: Option[] }) {
+  return <label>{label}<select name={name} defaultValue="" required>
+    <option value="" disabled>Auswählen</option>
+    {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+  </select></label>
 }
 
 function Choices({ name, title, options, multiple = false }: { name: string; title: string; options: Option[]; multiple?: boolean }) {
@@ -68,14 +79,38 @@ function LogViewer() {
     <pre className="log-view"><code>{lines.length ? lines.join('\n') : 'Keine passenden Log-Zeilen.'}</code></pre></div>
 }
 
+function VerificationTable() {
+  return <div className="table-wrap" tabIndex={0} role="region" aria-label="Simuliertes Prüfprotokoll">
+    <table><caption>Simulierte Prüfergebnisse der HHN Campus IT</caption><thead><tr>
+      <th scope="col">Fall</th><th scope="col">Prüfung</th><th scope="col">Beobachtung</th>
+    </tr></thead><tbody>{verificationCases.map(([id, check, result]) => <tr key={id}>
+      <th scope="row">{id}</th><td>{check}</td><td>{result}</td>
+    </tr>)}</tbody></table>
+  </div>
+}
+
 const fileChoices: Option[] = ['src/app.py', 'logs/application.log', '.env.example', 'config/settings.json', 'README.md', 'config/application.yml', 'src/database.py'].map((path) => [path, path])
 const credentials: Option[] = [['registry', 'Registry-Credential'], ['deploy', 'Deploy-Credential'], ['api', 'API-Credential']]
+const commitResults: Option[] = [['accepted', 'Commit erstellt'], ['blocked', 'Commit blockiert']]
+const verificationMeanings: Option[] = [
+  ['expired', 'Der Dienst hat die Ungültigkeit bestätigt.'],
+  ['unchecked', 'Der Scanner hat das Muster erkannt und die Verifikation übersprungen.'],
+  ['valid', 'Der Dienst hat die Gültigkeit bestätigt.'],
+]
 
 const fields: Record<string, string> = {
   detector: 'Name des lokalen Detectors', verification: 'Verification-Status', credential: 'Credential-Typ', files: 'Betroffene Dateien', assessment: 'Bewertung',
   file: 'Betroffene Datei', commit: 'Commit-ID', reason: 'Begründung', order: 'Priorisierung', timeline: 'Timeline', vector: 'Auslöser',
   containment: 'Eindämmung', repository: 'Repository', credentials: 'Credential-Typen', priority: 'Höchste Priorität',
   immediate: 'Sofortmaßnahmen', prevention: 'Prävention', workflow: 'Workflow-Konfiguration', line: 'Zeilennummer',
+  rootPath: 'Datei im Projektstamm', rootType: 'Credential-Typ im Projektstamm', rootLine: 'Zeile im Projektstamm',
+  backupPath: 'Datei in der Sicherung', backupType: 'Credential-Typ der Sicherung', backupLine: 'Zeile der Sicherung',
+  verifiedMeaning: 'Bedeutung des Verification-Status', author: 'Autor', committer: 'Committer', authorTime: 'Autorzeitpunkt',
+  attribution: 'Aussagekraft der Git-Metadaten', firstAction: 'Sofortmaßnahme', unverifiedCount: 'Unverified-Trefferzahl',
+  verifiedCount: 'Verified-Trefferzahl', retryCase: 'Zu wiederholender Prüffall', fullCount: 'Trefferzahl vor dem Filter',
+  filteredCount: 'Trefferzahl nach dem Filter', remainingFiles: 'Verbleibende Pfade', filterCaveat: 'Aussagekraft des Filters',
+  stagedValue: 'Erster Commit-Versuch', editedOnly: 'Commit nach Änderung im Arbeitsbaum',
+  restagedClean: 'Commit nach erneutem Vormerken', hookSource: 'Prüfquelle des Hooks',
 }
 
 function TaskFields({ mission, order, setOrder }: { mission: number; order: string[]; setOrder: (value: string[]) => void }): ReactNode {
@@ -129,6 +164,65 @@ function TaskFields({ mission, order, setOrder }: { mission: number; order: stri
         ['least', 'Least Privilege und kurzlebige Credentials einsetzen.'], ['ci', 'Secret Scanning als verbindlichen CI/CD-Check integrieren.'],
       ]} />
     </>
+    case 8: return <>
+      <div className="form-grid">
+        <fieldset className="choices"><legend>Fund im Projektstamm</legend>
+          <TextField id="rootPath" label="Datei im Projektstamm" />
+          <SelectField name="rootType" label="Credential-Typ im Projektstamm" options={credentials} />
+          <CountField id="rootLine" label="Zeile im Projektstamm" />
+        </fieldset>
+        <fieldset className="choices"><legend>Fund in der Sicherung</legend>
+          <TextField id="backupPath" label="Datei in der Sicherung" />
+          <SelectField name="backupType" label="Credential-Typ der Sicherung" options={credentials} />
+          <CountField id="backupLine" label="Zeile der Sicherung" />
+        </fieldset>
+      </div>
+      <TextField id="detector" label="Name des lokalen Detectors" />
+      <Choices name="verifiedMeaning" title="Was bedeutet Verified: false in diesem Scan?" options={verificationMeanings} />
+    </>
+    case 9: return <>
+      <div className="form-grid"><TextField id="commit" label="Commit-ID des Funds" placeholder="Mindestens sieben Zeichen" />
+      <TextField id="authorTime" label="Autorzeitpunkt (ISO-Format)" placeholder="JJJJ-MM-TTThh:mm:ssZ" /></div>
+      <div className="form-grid"><TextField id="author" label="Autor (Name)" /><TextField id="committer" label="Committer (Name)" /></div>
+      <Choices name="attribution" title="Was belegen die Git-Metadaten für die HHN Campus IT?" options={[
+        ['author-login', 'Wer das Credential später am Dienst eingesetzt hat.'],
+        ['metadata', 'Welche Namen Git als Autor und Committer speichert. Eine tatsächliche Anmeldung am Dienst müsste separat untersucht werden.'],
+        ['push', 'Welches Konto den Commit auf einen Server gepusht hat.'],
+      ]} />
+      <Choices name="firstAction" title="Welche Sofortmaßnahme folgt bei einem vergleichbaren echten Fund?" options={[
+        ['erase', 'Nur die alte Datei entfernen und ohne weitere Maßnahmen weiterarbeiten.'],
+        ['rotate', 'Das exponierte Credential widerrufen und rotieren.'],
+        ['wait', 'Erst auf einen bestätigten Missbrauch warten.'],
+      ]} />
+    </>
+    case 10: return <>
+      <div className="form-grid"><CountField id="unverifiedCount" label="Treffer mit unverified" />
+        <CountField id="verifiedCount" label="Treffer mit verified" /></div>
+      <VerificationTable />
+      <SelectField name="retryCase" label="Welcher begonnene Prüffall blieb technisch offen?" options={verificationCases.map(([id]) => [id, id])} />
+      <Choices name="verifiedMeaning" title="Was folgt für die im lokalen Scan erkannten Werte?" options={verificationMeanings} />
+    </>
+    case 11: return <>
+      <div className="form-grid"><CountField id="fullCount" label="Trefferzahl vor dem Filter" />
+        <CountField id="filteredCount" label="Trefferzahl nach dem Filter" /></div>
+      <Choices name="remainingFiles" title="Welche Pfade bleiben nach dem Filter übrig?" multiple
+        options={['tests/mock.env', 'src/payment.env', 'integration/tests-artifacts/receipt.env', 'tests/snapshots/mock.env'].map((path) => [path, path])} />
+      <Choices name="filterCaveat" title="Wie sollte die HHN Campus IT den Ausschluss einordnen?" options={[
+        ['safe', 'Ausgeschlossene Dateien gelten als geprüft.'],
+        ['scope', 'Der Ausschluss begrenzt den Scan. Testdaten müssen für diesen Bereich separat geprüft werden.'],
+        ['valid', 'Alle verbleibenden Treffer sind damit verifiziert.'],
+      ]} />
+    </>
+    case 12: return <>
+      <SelectField name="stagedValue" label="Erster Versuch mit vorgemerktem Testwert" options={commitResults} />
+      <SelectField name="editedOnly" label="Zweiter Versuch nach Editieren ohne git add" options={commitResults} />
+      <SelectField name="restagedClean" label="Dritter Versuch nach erneutem git add" options={commitResults} />
+      <Choices name="hookSource" title="Welche Dateifassungen prüft der Hook?" options={[
+        ['worktree', 'Die aktuell im Editor gespeicherten Fassungen.'],
+        ['history', 'Alle früheren Commits.'],
+        ['index', 'Die für diesen Commit vorgemerkten Fassungen im Git-Index.'],
+      ]} />
+    </>
   }
 }
 
@@ -150,7 +244,7 @@ export function AnswerForm({ mission, send, pending, error, grade }: {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const multi = new Set(['files', 'credentials', 'containment', 'immediate', 'prevention'])
+    const multi = new Set(['files', 'credentials', 'containment', 'immediate', 'prevention', 'remainingFiles'])
     const answer: Answer = {}
     for (const [key, value] of data) answer[key] = multi.has(key) ? data.getAll(key).map(String) : String(value)
     if (mission === 4) answer.order = order

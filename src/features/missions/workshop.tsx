@@ -13,7 +13,7 @@ import { AnswerForm, GradeFeedback } from './answer-form'
 import { missionResources } from './content'
 
 const events: Record<string, string> = {
-  joined: 'Beitritt registriert', mission_completed: 'Mission abgeschlossen', hint_used: 'Hinweis angefordert',
+  joined: 'Beitritt registriert', mission_completed: 'Mission abgeschlossen', extension_completed: 'Vertiefung abgeschlossen', hint_used: 'Hinweis angefordert',
   hint_granted: 'Kostenloser Hinweis freigegeben', bonus_completed: 'Bonusaufgabe gelöst', incident_resolved: 'Incident abgeschlossen',
   admin_start: 'Workshop gestartet', admin_pause: 'Workshop pausiert', admin_resume: 'Workshop fortgesetzt',
   admin_end: 'Workshop beendet', admin_phase: 'Workshop-Phase aktualisiert', admin_time: 'Workshop-Zeit angepasst',
@@ -28,6 +28,13 @@ function MissionIcon({ mission }: { mission: Mission }) {
   if (mission.status === 'completed') return <Check size={17} aria-hidden />
   if (mission.status === 'available') return <Circle size={14} aria-hidden />
   return <LockKeyhole size={15} aria-hidden />
+}
+
+function MissionLink({ mission, root }: { mission: Mission; root: string }) {
+  return <NavLink to={root + '/mission/' + mission.id} className="side-link">
+    <span className="mono side-index">{String(mission.id).padStart(2, '0')}</span><span>{mission.title}</span>
+    <span className={'side-status ' + mission.status} title={missionLabels[mission.status]}><MissionIcon mission={mission} /><span className="sr-only">{missionLabels[mission.status]}</span></span>
+  </NavLink>
 }
 
 export function WorkshopLayout({ auth }: { auth: 'loading' | 'guest' | 'signed-in' }) {
@@ -47,10 +54,11 @@ export function WorkshopLayout({ auth }: { auth: 'loading' | 'guest' | 'signed-i
         <aside className="sidebar panel"><div className="side-title"><Radar size={20} aria-hidden /><div><strong>HHN Campus IT</strong><span>{board.data.team.name}</span></div></div>
           <nav aria-label="Missionen"><NavLink to={root} end className="side-link"><LayoutDashboard size={17} aria-hidden /> Einsatzübersicht</NavLink>
             <h2>Missionen</h2>
-            {board.data.missions.map((mission) => <NavLink key={mission.id} to={root + '/mission/' + mission.id} className="side-link">
-              <span className="mono side-index">{String(mission.id).padStart(2, '0')}</span><span>{mission.title}</span>
-              <span className={'side-status ' + mission.status} title={missionLabels[mission.status]}><MissionIcon mission={mission} /><span className="sr-only">{missionLabels[mission.status]}</span></span>
-            </NavLink>)}
+            {board.data.missions.map((mission) => <MissionLink key={mission.id} mission={mission} root={root} />)}
+            {!!board.data.optionalMissions?.length && <>
+              <h2>Vertiefungen</h2>
+              {board.data.optionalMissions.map((mission) => <MissionLink key={mission.id} mission={mission} root={root} />)}
+            </>}
           </nav>
           <Timer session={board.data.session} received={board.dataUpdatedAt} compact />
         </aside>
@@ -81,9 +89,22 @@ function SessionNotice({ state }: { state: StudentBoard['session']['status'] }) 
   return messages[state] ? <p className="notice" role="status">{messages[state]}</p> : null
 }
 
+function MissionCard({ mission, root, points }: { mission: Mission; root: string; points: number }) {
+  const number = String(mission.id).padStart(2, '0')
+  return <Link to={root + '/mission/' + mission.id} className={'panel mission-card ' + mission.status}>
+    <div className="section-heading"><span className="mono">{mission.optional_after ? 'VERTIEFUNG' : 'MISSION'} {number}</span>
+      <span className="status-pill"><MissionIcon mission={mission} /> {missionLabels[mission.status]}</span></div>
+    <h3>{mission.title}</h3><p>{mission.summary}</p>
+    <div className="mission-meta"><span>{mission.difficulty}</span><span><Clock3 size={15} aria-hidden /> {mission.minutes} Min.</span>
+      <span>{mission.optional_after ? 'Optional' : (mission.status === 'completed' ? mission.points : points) + ' Pkt.'}</span></div>
+  </Link>
+}
+
 export function Dashboard() {
   const { data, root } = useOutletContext<Context>()
   const current = data.missions.find((mission) => mission.status === 'available')
+  const options = data.optionalMissions ?? []
+  const missionNames = new Map([...data.missions, ...options].map((mission) => [mission.id, mission.title]))
   return <div className="stack">
     <header className="dashboard-hero panel">
       <div><p className="eyebrow incident-label"><span className="status-dot" /> {data.team.completedAt ? 'INCIDENT RESOLVED' : statusLabels[data.session.status].toUpperCase()}</p>
@@ -99,18 +120,16 @@ export function Dashboard() {
         <div><span>Aktuelle Mission</span><strong>{current.title}</strong></div></Link>}
     </section>
     <section className="stack"><h2>Missionsübersicht</h2><div className="mission-grid">
-      {data.missions.map((mission) => <Link key={mission.id} to={root + '/mission/' + mission.id} className={'panel mission-card ' + mission.status}>
-        <div className="section-heading"><span className="mono">MISSION {String(mission.id).padStart(2, '0')}</span>
-          <span className="status-pill"><MissionIcon mission={mission} /> {missionLabels[mission.status]}</span></div>
-        <h3>{mission.title}</h3><p>{mission.summary}</p>
-        <div className="mission-meta"><span>{mission.difficulty}</span><span><Clock3 size={15} aria-hidden /> {mission.minutes} Min.</span>
-          <span>{mission.status === 'completed' ? mission.points : data.scoring.base} Pkt.</span></div>
-      </Link>)}
+      {data.missions.map((mission) => <MissionCard key={mission.id} mission={mission} root={root} points={data.scoring.base} />)}
     </div></section>
+    {!!options.length && <section className="stack">
+      <div className="section-heading"><h2>Vertiefungen</h2><span className="mono">{options.filter((mission) => mission.status === 'completed').length} / {options.length}</span></div>
+      <div className="mission-grid">{options.map((mission) => <MissionCard key={mission.id} mission={mission} root={root} points={0} />)}</div>
+    </section>}
     <div className="dashboard-bottom">
       <section className="panel padded stack"><h2><Activity size={19} aria-hidden /> Activity Feed</h2>
         {data.activity.length ? <ul className="feed">{data.activity.map((item) => <li key={item.id}><span className="status-dot" />
-          <div><strong>{events[item.event] || 'Workshop aktualisiert'}</strong>{item.mission_id && <span>{data.missions.find((mission) => mission.id === item.mission_id)?.title}</span>}</div>
+          <div><strong>{events[item.event] || 'Workshop aktualisiert'}</strong>{item.mission_id && <span>{missionNames.get(item.mission_id)}</span>}</div>
           <time dateTime={item.created_at}>{dateTime(item.created_at)}</time></li>)}</ul> : <p className="muted">Noch keine Aktivität.</p>}
       </section>
       <section className="panel padded stack"><h2><UsersRound size={19} aria-hidden /> {data.team.mode === 'solo' ? 'Dein Profil' : 'Dein Team'}</h2><p>{data.team.members.join(' · ')}</p>
@@ -132,7 +151,7 @@ function MissionPace({ mission }: { mission: Mission }) {
 export function MissionRoute() {
   const context = useOutletContext<Context>()
   const { missionId } = useParams()
-  const mission = context.data.missions.find((item) => String(item.id) === missionId)
+  const mission = [...context.data.missions, ...(context.data.optionalMissions ?? [])].find((item) => String(item.id) === missionId)
   if (!mission) return <div className="panel padded stack"><h1>Mission nicht gefunden</h1><Link to={context.root}>Zur Einsatzübersicht</Link></div>
   return <MissionScreen key={mission.id} mission={mission} context={context} />
 }
@@ -166,7 +185,9 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
   const hint = useMutation({ mutationFn: () => rpc('use_hint', target), onSuccess: refresh })
   const bonus = useMutation({ mutationFn: (line: string) => rpc<Grade>('submit_answer', { ...target, answer: { line }, bonus: true }), onSuccess: refresh })
   const resource = missionResources[mission.id]
-  const next = data.missions.find((item) => item.id > mission.id && item.status === 'available')
+  const optional = mission.optional_after != null
+  const next = (optional ? data.optionalMissions ?? [] : data.missions).find((item) => item.id > mission.id && item.status === 'available')
+  const prerequisite = data.missions.find((item) => item.id === mission.optional_after)
   const accessible = mission.status === 'available' || mission.status === 'completed'
   function sendBonus(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -175,13 +196,14 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
   return <div className="stack">
     <Link to={root} className="text-link"><LayoutDashboard size={16} aria-hidden /> Einsatzübersicht</Link>
     <header className="panel padded mission-head">
-      <p className="eyebrow">MISSION {String(mission.id).padStart(2, '0')} / 07 {mission.id === 7 && '· FINAL MISSION'}</p>
+      <p className="eyebrow">{optional ? 'VERTIEFUNG' : 'MISSION'} {String(mission.id).padStart(2, '0')}{optional ? ' · OPTIONAL' : ' / 07'} {mission.id === 7 && '· FINAL MISSION'}</p>
       <h1>{mission.title}</h1><p className="lede">{mission.summary}</p>
       <div className="mission-meta"><span>{missionLabels[mission.status]}</span><span>{mission.difficulty}</span>
         <span><Clock3 size={16} aria-hidden /> {mission.minutes} Min. Richtzeit</span><MissionPace mission={mission} /></div>
     </header>
     {!accessible ? <section className="panel padded stack"><h2><LockKeyhole size={20} aria-hidden /> {missionLabels[mission.status]}</h2>
-      <p>{mission.status === 'disabled' ? 'Die Kursleitung hat diese Mission deaktiviert.' : 'Schließe die vorherige Mission ab, um diese Aufgabe freizuschalten.'}</p>
+      <p>{mission.status === 'disabled' ? 'Die Kursleitung hat diese Mission deaktiviert.' :
+        prerequisite ? 'Schließe „' + prerequisite.title + '“ ab, um diese Vertiefung freizuschalten.' : 'Schließe die vorherige Mission ab, um diese Aufgabe freizuschalten.'}</p>
     </section> : <>
       <div className="tab-bar" aria-label="Missionsbereiche" role="group">{([['task', Target, 'Aufgabe'], ['resources', Terminal, 'Übungsdaten'], ['hints', Lightbulb, 'Hinweise']] as const)
         .map(([value, Icon, label]) => <Button variant="ghost" key={value} type="button" aria-pressed={section === value} onClick={() => setSection(value)}>
@@ -190,7 +212,7 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
         <h2>Incident Briefing</h2><p>{resource.briefing}</p><p className="objective"><Target size={17} aria-hidden /> <span>{mission.objective}</span></p>
         <div><Button type="button" variant="outline" onClick={() => setSection('resources')}><Terminal size={17} aria-hidden /> Zu Übungsdaten und Befehlen</Button></div>
         {mission.status === 'completed' ? <>
-          <p className="notice success" role="status"><ShieldCheck size={19} aria-hidden /> Mission abgeschlossen · {mission.points} Punkte</p>
+          <p className="notice success" role="status"><ShieldCheck size={19} aria-hidden /> {optional ? 'Vertiefung abgeschlossen' : 'Mission abgeschlossen · ' + mission.points + ' Punkte'}</p>
           <p>{mission.explanation}</p>
           {mission.hasBonus && !mission.bonus && data.session.status === 'running' && <form onSubmit={sendBonus} className="form ruled">
             <h3>Bonusaufgabe · {data.scoring.bonus} Punkte</h3><label>In welcher Zeile steht das Finding im Statusprojekt?<input name="line" required maxLength={20} /></label>
@@ -199,7 +221,7 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
           </form>}
           <div className="actions">
             {data.team.completedAt && <Button asChild><Link to={root + '/abschluss'}><Flag size={17} aria-hidden /> Incident-Abschluss</Link></Button>}
-            {next && <Button asChild><Link to={root + '/mission/' + next.id}>Nächste Mission</Link></Button>}
+            {next && <Button asChild><Link to={root + '/mission/' + next.id}>{optional ? 'Nächste Vertiefung' : 'Nächste Mission'}</Link></Button>}
           </div>
         </> : canPlay ? <AnswerForm mission={mission.id} send={answer.mutate} pending={answer.isPending} error={answer.error} grade={answer.data} />
           : <SessionNotice state={data.session.status} />}
@@ -210,13 +232,13 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
         {resource.commands?.map((command) => <Command key={command.label} title={command.label}>{command.value}</Command>)}
       </section>}
       <div hidden={section !== 'hints'}><section className="panel padded stack"><h2>Hinweise</h2>
-        <p className="muted">Hinweise werden nacheinander freigegeben und bleiben sichtbar. Ein Abschluss ohne Hinweis bringt {data.scoring.hintless} Zusatzpunkte.</p>
+        <p className="muted">{optional ? 'Hinweise zu Vertiefungen sind kostenlos und bleiben sichtbar.' : 'Hinweise werden nacheinander freigegeben und bleiben sichtbar. Ein Abschluss ohne Hinweis bringt ' + data.scoring.hintless + ' Zusatzpunkte.'}</p>
         {mission.hints.map((item) => <motion.div key={item.level} className="hint-card" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}>
           <h3>Hinweis {item.level} <span>{item.cost ? '−' + item.cost + ' Punkte' : 'Kostenlos'}</span></h3><p>{item.body}</p>
         </motion.div>)}
         <ErrorNotice error={hint.error} />
         {mission.hints.length < 3 && <div><Button type="button" variant="outline" disabled={!canPlay || hint.isPending} onClick={() => hint.mutate()}>
-          <Lightbulb size={17} aria-hidden /> Hinweis {mission.hints.length + 1} anfordern (−{data.scoring.hint_costs[mission.hints.length]} Pkt.)</Button></div>}
+          <Lightbulb size={17} aria-hidden /> Hinweis {mission.hints.length + 1} anfordern {optional ? '(kostenlos)' : '(−' + data.scoring.hint_costs[mission.hints.length] + ' Pkt.)'}</Button></div>}
       </section></div>
     </>}
   </div>
@@ -230,7 +252,7 @@ export function Completion() {
     <motion.header className="panel completion" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}>
       <motion.span className="completion-mark" initial={{ scale: 0.75 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 190 }}><ShieldCheck size={49} aria-hidden /></motion.span>
       <p className="eyebrow">HHN CAMPUS IT · {data.team.name}</p><h1>INCIDENT RESOLVED</h1>
-      <p>Der Incident Report wurde angenommen. Alle Missionen sind abgeschlossen.</p>
+      <p>Der Incident Report wurde angenommen. Alle Pflichtmissionen sind abgeschlossen.</p>
       <p className="mono"><Clock3 size={18} aria-hidden /> {clock(data.team.elapsed ?? 0)} Einsatzzeit (Min:Sek)</p>
     </motion.header>
     <Stats data={data} />

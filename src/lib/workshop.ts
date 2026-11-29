@@ -16,7 +16,7 @@ export type Hint = { level: number; body: string; cost: number }
 export type Mission = {
   id: number; slug: string; title: string; summary: string; difficulty: string; minutes: number; objective: string
   status: MissionStatus; points: number; openedAt: string | null; completedAt: string | null; explanation: string | null
-  attempts: number; hints: Hint[]; bonus: number; hasBonus: boolean
+  attempts: number; hints: Hint[]; bonus: number; hasBonus: boolean; optional_after?: number | null
 }
 export type StudentBoard = {
   session: Workshop
@@ -24,6 +24,7 @@ export type StudentBoard = {
   totals: Totals
   scoring: { base: number; hintless: number; bonus: number; hint_costs: number[] }
   missions: Mission[]
+  optionalMissions?: Mission[]
   activity: { id: number; event: string; mission_id: number | null; created_at: string }[]
 }
 export type AdminTeam = {
