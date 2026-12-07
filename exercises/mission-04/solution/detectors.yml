@@ -1,0 +1,9 @@
+detectors:
+  - name: HHNCampusLab
+    keywords: [hhn_lab_]
+    regex:
+      fixture: 'hhn_lab_(?:api|deploy|registry)_[a-f0-9]{20}'
+  - name: HHNMensaKarte
+    keywords: [hhn_mensa_]
+    regex:
+      token: 'hhn_mensa_[a-f0-9]{20}'

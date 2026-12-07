@@ -13,7 +13,8 @@ const input = process.argv[2] || process.env.TRUFFLEHOG_BIN || 'trufflehog'
 const binary = /[\\/]/.test(input) ? resolve(input) : input
 const parent = resolve(tmpdir())
 const temporary = mkdtempSync(join(parent, 'hhn-verify-'))
-const scanFlags = ['--no-verification', '--results=unverified', '--no-update', '--json', '--fail-on-scan-errors']
+// Teilnehmende verwenden die kurzen Befehle ohne --json. JSON dient hier nur der maschinellen Auswertung.
+const scanFlags = ['--no-update', '--json']
 
 function call(program, args, cwd, exitCode = 0) {
   const result = spawnSync(program, args, { cwd, encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024 })
@@ -40,26 +41,27 @@ function clone(name, count) {
   return repo
 }
 
-function scan(cwd, source, config, paths, expected, extra = [], exitCode = 0) {
+function scan(cwd, source, config, paths, expected, extra = [], exitCode = 0, detector = 'HHNCampusLab') {
   const output = call(binary, [source, '--config=' + config, ...scanFlags, ...extra, ...paths], cwd, exitCode)
   const found = output.split(/\r?\n/).filter(Boolean).map((line) => {
     const result = JSON.parse(line)
     assert.equal(result.DetectorName, 'CustomRegex')
-    assert.equal(result.ExtraData.name, 'HHNCampusLab')
+    assert.equal(result.ExtraData.name, detector)
     assert.equal(result.Verified, false)
     const data = result.SourceMetadata.Data.Git || result.SourceMetadata.Data.Filesystem
     const path = data.file.replaceAll('\\', '/').replace(/^\.\//, '')
-    return [path, result.Raw.split('_')[2], data.commit || data.line]
+    const [, family, type] = result.Raw.split('_')
+    return [path, family === 'mensa' ? 'mensa' : type, data.commit || data.line]
   })
   assert.deepEqual(found.sort(), expected.sort())
 }
 
 try {
-  assert.match(call(binary, ['--version'], root), /\b3\.99\.8\b/)
+  assert.match(call(binary, ['--no-update', '--version'], root), /\b3\.99\.8\b/)
   const handout = unzipSync(readFileSync(join(root, 'public/downloads/hhn-campus-it-aufgaben.zip')))
   const exerciseFiles = [
-    'setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'findings.csv', 'incident.log',
-    'hhn-pipeline.zip', 'hhn-release.zip', 'hhn-json-belege.zip', 'hhn-commit-spur.zip',
+    'setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'hhn-mensakarte.zip', 'hhn-stundenplan.zip',
+    'hhn-pipeline.zip', 'hhn-release.zip', 'hhn-campus-app.zip', 'hhn-commit-spur.zip',
     'hhn-verification.zip', 'hhn-mensa-scan.zip', 'hhn-index-hook.zip', 'trufflehog-spickzettel.pdf',
   ]
   assert.deepEqual(Object.keys(handout).sort(), ['AUFGABEN.md', ...exerciseFiles].sort())
@@ -80,6 +82,31 @@ try {
   const ghost = clone('hhn-connector', 4)
   scan(ghost, 'filesystem', '../detectors.yml', ['config', 'src'], [])
   scan(ghost, 'git', '../detectors.yml', ['file://.'], [['config/connector.yml', 'deploy', '2ce0bca6692a60d4af4980f7132cd6f8b2999d52']])
+  const mensa4 = unpack('hhn-mensakarte')
+  scan(mensa4, 'filesystem', 'detectors.yml', ['hhn-mensakarte'], [])
+  const mensaSolution = join(root, 'exercises/mission-04/solution/detectors.yml')
+  const mensaTokens = [['hhn-mensakarte/config/kasse.env', 'mensa', 3], ['hhn-mensakarte/src/aufladen.py', 'mensa', 4],
+    ['hhn-mensakarte/logs/kasse.log', 'mensa', 2]]
+  scan(mensa4, 'filesystem', mensaSolution, ['hhn-mensakarte'], mensaTokens, [], 0, 'HHNMensaKarte')
+  writeFileSync(join(mensa4, 'locker.yml'), readFileSync(mensaSolution, 'utf8').replace('hhn_mensa_[a-f0-9]{20}', 'hhn_mensa_\\w+'))
+  scan(mensa4, 'filesystem', 'locker.yml', ['hhn-mensakarte'], [...mensaTokens, ['hhn-mensakarte/README.md', 'mensa', 3]], [], 0, 'HHNMensaKarte')
+
+  const timetable = unpack('hhn-stundenplan')
+  const real = [['hhn-stundenplan/config/stundenplan.env', 'registry', 2], ['hhn-stundenplan/tests/test_login.py', 'deploy', 5]]
+  scan(timetable, 'filesystem', 'detectors.yml', ['hhn-stundenplan'], [...real,
+    ['hhn-stundenplan/README.md', 'api', 5], ['hhn-stundenplan/docs/schnittstelle.md', 'registry', 5],
+    ['hhn-stundenplan/tests/test_login.py', 'api', 3]])
+  const markLine = (path, line, tag) => {
+    const file = join(timetable, 'hhn-stundenplan', path)
+    const lines = readFileSync(file, 'utf8').split('\n')
+    lines[line - 1] += ' ' + tag
+    writeFileSync(file, lines.join('\n'))
+  }
+  markLine('README.md', 5, '<!-- trufflehog:ignore -->')
+  markLine('docs/schnittstelle.md', 5, '<!-- trufflehog:ignore -->')
+  markLine('tests/test_login.py', 3, '# trufflehog:ignore')
+  scan(timetable, 'filesystem', 'detectors.yml', ['hhn-stundenplan'], real)
+
   const pipeline = join(unpack('hhn-pipeline'), 'hhn-pipeline')
   const pipelineFlags = ['--exclude-paths=scan-exclude.txt', '--fail']
   const workflow = parse(readFileSync(join(root, 'exercises/mission-06/reference.yml'), 'utf8'))
@@ -101,13 +128,12 @@ try {
     ['config/legacy-release.env', 'deploy', '8352fb9ab4fe92e1169665e5377fc88b421561da'],
   ])
 
-  const evidence = unpack('hhn-json-belege')
+  const evidence = unpack('hhn-campus-app')
   scan(evidence, 'filesystem', 'detectors.yml', ['hhn-campus-app'], [
     ['hhn-campus-app/.env', 'api', 2], ['hhn-campus-app/backup/alt.conf', 'registry', 3],
   ])
   const verification = unpack('hhn-verification')
-  const verificationFlags = scanFlags.filter((flag) => !['--json', '--results=unverified'].includes(flag))
-  const compareScan = (result) => call(binary, ['filesystem', '--config=detectors.yml', ...verificationFlags,
+  const compareScan = (result) => call(binary, ['filesystem', '--config=detectors.yml', '--no-update', '--no-verification',
     '--results=' + result, 'hhn-verification'], verification)
   const unverified = compareScan('unverified')
   assert.equal((unverified.match(/^Found unverified result\b/gm) ?? []).length, 2)
@@ -131,7 +157,7 @@ try {
     ...runtime,
     ['hhn-mensa/tests/mock.env', 'api', 2], ['hhn-mensa/tests/snapshots/mock.env', 'registry', 2],
   ])
-  writeFileSync(join(mensa, 'scan-exclude.txt'), '(^|[/\\\\])tests[/\\\\]\n')
+  writeFileSync(join(mensa, 'scan-exclude.txt'), '(^|/)tests/\n')
   scan(mensa, 'filesystem', 'detectors.yml', ['hhn-mensa'], runtime, ['--exclude-paths=scan-exclude.txt'])
 
   const hook = clone('hhn-index-hook', 1)

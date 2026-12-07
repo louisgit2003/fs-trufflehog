@@ -18,13 +18,13 @@
 | 40–45 Min. | Lest das Briefing der HHN Campus IT und bildet Teams. |
 | 45–85 Min. | Starte den Timer. Missionen 1–3 behandeln Git, Filesystem und Commit-Historie. |
 | 85–95 Min. | Schalte die Phase auf **Pause**. Halte den Timer an, wenn du mit 110 Minuten geplant hast. |
-| 95–140 Min. | Setze die Session fort. Missionen 4–6 behandeln Triage, Supply Chain und CI. |
+| 95–140 Min. | Setze die Session fort. Missionen 4–6 behandeln eigene Detectors, Fehlalarme und CI. |
 | 140–165 Min. | Setze die Phase auf **Final Mission**. Die Teams erstellen den Incident Report. |
 | 165–180 Min. | Beende die Session und nutze die Abschlussübersicht für die Nachbesprechung. |
 
-Nutze Fehlversuche und letzte Aktivität, um Teams mit Unterstützungsbedarf zu erkennen. Du kannst einen Hinweis kostenlos freigeben und für Gruppen bei Bedarf einzelne Missionen vorziehen. Bei Mission 5 sollte die Schlussrunde zwischen beobachteten Prozessen, möglichen Auswirkungen und den vorhandenen Beweisen unterscheiden. Die fiktive Timeline dient der defensiven Untersuchung einer kompromittierten Abhängigkeit.
+Nutze Fehlversuche und letzte Aktivität, um Teams mit Unterstützungsbedarf zu erkennen. Du kannst einen Hinweis kostenlos freigeben und für Gruppen bei Bedarf einzelne Missionen vorziehen. Die Hinweise sind gestuft: Stufe 1 nennt den nächsten Schritt, Stufe 2 den Befehl oder die Stelle in der Ausgabe, Stufe 3 die Lösung.
 
-Als Hintergrund zur fiktiven Mission 5 dient die öffentliche Analyse der Shai-Hulud-Kampagne. [Advisory der Cyber Security Agency of Singapore](https://www.csa.gov.sg/alerts-and-advisories/alerts/al-2025-093/)
+Die Befehle werden schrittweise offener: Mission 1 zeigt den Scan vollständig, die Missionen 2 bis 6 als Lückentext, Mission 7 gar nicht. Organisatorische Befehle wie `git clone` sind immer vollständig angegeben. In Mission 4 hilft es, kurz zu zeigen, wo `HHNCampusLab` in `detectors.yml` herkommt. Mission 5 bereitet Mission 6 vor: Eine Pipeline mit `--fail` ist nur brauchbar, wenn Fehlalarme sauber markiert sind.
 
 ## Nachbesprechung
 

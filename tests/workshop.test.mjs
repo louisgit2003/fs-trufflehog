@@ -98,7 +98,7 @@ test('Workshop: Rollen, Teamgrenzen, Scoring, Fortschritt, Hinweise und Admin-Ak
     await assert.rejects(grade(2, {}), /gerade nicht verfügbar/)
     assert.equal((await grade(1, { detector: 'wrong' })).correct, false)
     assert.equal(await scalar(db, 'public.use_hint($1,1::smallint)', [wid]), 1)
-    assert.equal((await grade(1, { detector: ' NEXORA  LAB ', verification: 'False', credential: 'API' })).correct, true)
+    assert.equal((await grade(1, { detector: ' HHN  Campus LAB ', file: 'config/status.yml' })).correct, true)
     assert.equal((await grade(1, { line: '4' }, true)).correct, true)
     await assert.rejects(grade(1, { line: '4' }, true), /bereits abgeschlossen/)
     data = await board()
@@ -167,7 +167,7 @@ test('Einzelbeitritt akzeptiert einen Buchstaben und hält gleichnamige Einsätz
     assert.deepEqual(board.team.members, ['A'])
     assert.equal(board.team.name, 'A')
     assert.equal(board.team.invite, null)
-    const answer = { detector: 'HHN Campus Lab', verification: 'false', credential: 'api_token' }
+    const answer = { detector: 'HHNCampusLab', file: './config/status.yml' }
     assert.equal((await scalar(db, 'public.submit_answer($1,1::smallint,$2::jsonb)', [wid, JSON.stringify(answer)])).correct, true)
     await asUser(db, partner)
     assert.equal((await scalar(db, 'public.student_board($1)', [wid])).totals.completed, 0)
@@ -212,7 +212,6 @@ test('Historische Commits der aktuellen und vorherigen Übungspakete bleiben bew
     assert.equal(await matches(7, '8352fb9'), true)
     assert.equal(await matches(7, 'bd0d59f'), true)
     assert.equal(await matches(7, 'c8afc1b'), false)
-    assert.equal(await matches(7, 'hhn-release', 'repository'), true)
   } finally { await db.close() }
 })
 
@@ -227,14 +226,11 @@ test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschr
     const board = () => scalar(db, 'public.student_board($1)', [wid])
     const grade = (id, answer) => scalar(db, 'public.submit_answer($1,$2::smallint,$3::jsonb)', [wid, id, JSON.stringify(answer)])
     const answers = {
-      8: { rootPath: '.env', rootType: 'api', rootLine: '2', backupPath: 'backup\\alt.conf', backupType: 'registry',
-        backupLine: '3', detector: 'HHNCampusLab', verifiedMeaning: 'unchecked' },
-      9: { commit: '41ec99a', author: 'Lea Beispiel', committer: 'HHN Campus IT Training',
-        authorTime: '2026-01-12T08:45:00+00:00', attribution: 'metadata', firstAction: 'rotate' },
-      10: { unverifiedCount: '2', verifiedCount: '0', retryCase: 'V-23', verifiedMeaning: 'unchecked' },
-      11: { fullCount: '4', filteredCount: '2', remainingFiles: ['src/payment.env', 'integration/tests-artifacts/receipt.env'],
-        filterCaveat: 'scope' },
-      12: { stagedValue: 'blocked', editedOnly: 'blocked', restagedClean: 'accepted', hookSource: 'index' },
+      8: { rootPath: '.env', backupPath: 'backup\\alt.conf', backupLine: '3' },
+      9: { commit: '41ec99a', author: 'Lea Beispiel', attribution: 'metadata' },
+      10: { unverifiedCount: '2', verifiedCount: '0', retryCase: 'V-23' },
+      11: { fullCount: '4', remainingFiles: ['src/payment.env', 'integration/tests-artifacts/receipt.env'] },
+      12: { stagedValue: 'blocked', editedOnly: 'blocked', restagedClean: 'accepted' },
     }
     const initial = await board()
     assert.equal(initial.missions.length, 7)
@@ -278,10 +274,8 @@ test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschr
     await scalar(db, "public.admin_action($1,'enable',null,11::smallint)", [wid])
     for (const id of [1, 3, 4, 5, 6]) await complete(id)
     await asUser(db, student)
-    const swappedAuthor = await grade(9, { ...answers[9], author: answers[9].authorTime, authorTime: answers[9].author })
-    assert.deepEqual(swappedAuthor, { correct: false, fields: ['author', 'authorTime'] })
-    const wrongAuthorTime = await grade(9, { ...answers[9], authorTime: '2026-01-12T09:00:00+00:00' })
-    assert.deepEqual(wrongAuthorTime, { correct: false, fields: ['authorTime'] })
+    const committerAsAuthor = await grade(9, { ...answers[9], author: 'HHN Campus IT Training' })
+    assert.deepEqual(committerAsAuthor, { correct: false, fields: ['author'] })
     for (const id of [9, 10, 11]) assert.equal((await grade(id, answers[id])).correct, true)
     assert.equal((await board()).team.completedAt, null)
 
@@ -305,10 +299,20 @@ test('Workflow wird strukturell geprüft. Unsichere oder wirkungslose Varianten 
   const source = await readFile(new URL('../exercises/mission-06/reference.yml', import.meta.url), 'utf8')
   const instructions = await readFile(new URL('../src/features/missions/content.ts', import.meta.url), 'utf8')
   const scanCommand = source.split(/\r?\n/).find((line) => line.trimStart().startsWith('run: trufflehog')).trim().slice(5)
-  assert.ok(instructions.includes(scanCommand))
+  // Den Befehl bauen die Teilnehmenden selbst. Die App zeigt nur einen Lückentext.
+  assert.ok(!instructions.includes(scanCommand))
+  assert.ok(!instructions.includes('--fail .'))
   assert.deepEqual(gradePipeline(source), [])
   assert.deepEqual(gradePipeline(source.replace('[push, pull_request]', '\n  push: {}\n  pull_request:')), [])
-  assert.deepEqual(gradePipeline(source.replace('--no-update --fail-on-scan-errors', '--fail-on-scan-errors --no-update')), [])
+  for (const variant of [
+    '--fail --exclude-paths scan-exclude.txt --config ./detectors.yml --no-update',
+    '-x scan-exclude.txt --config=detectors.yml --fail',
+    '--config=detectors.yml --exclude-paths=scan-exclude.txt --no-verification --results=unverified --no-update --fail-on-scan-errors --fail',
+  ]) assert.deepEqual(gradePipeline(source.replace(scanCommand, 'trufflehog filesystem ' + variant + ' .')), [], variant)
+  for (const variant of ['--config=detectors.yml --fail', '--config=detectors.yml --exclude-paths=scan-exclude.txt --fail --json',
+    '--config=detectors.yml --exclude-paths=scan-exclude.txt --fail --fail', '--config --exclude-paths=scan-exclude.txt --fail']) {
+    assert.ok(gradePipeline(source.replace(scanCommand, 'trufflehog filesystem ' + variant + ' .')).length, variant)
+  }
   const install = / {6}- name: Install TruffleHog\r?\n {8}run: bash install-trufflehog\.sh\r?\n/
   const container = source.replace(install, '').replace(scanCommand,
     'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --exclude-paths=/work/scan-exclude.txt --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work')
@@ -327,3 +331,25 @@ test('Workflow wird strukturell geprüft. Unsichere oder wirkungslose Varianten 
   ]) assert.ok(gradePipeline(changed).length, changed)
 })
 
+
+test('Eigener Detector und Fehlalarme werden mit wenigen Feldern bewertet', async () => {
+  const db = await setup()
+  try {
+    const rules = async (mission) => (await db.query('select rules from nexora.challenges where mission_id=$1', [mission])).rows[0].rules
+    const check = async (mission, answer) => {
+      const failures = []
+      for (const [field, rule] of Object.entries(await rules(mission))) {
+        if (!(await scalar(db, 'nexora.answer_matches($1::jsonb,$2::jsonb)', [JSON.stringify(answer[field] ?? null), JSON.stringify(rule)]))) failures.push(field)
+      }
+      return failures
+    }
+    assert.deepEqual(await check(4, { count: '3', files: ['src/aufladen.py', 'config/kasse.env', 'logs/kasse.log'] }), [])
+    assert.deepEqual(await check(4, { count: '4', files: ['README.md', 'src/aufladen.py', 'config/kasse.env', 'logs/kasse.log'] }), ['count', 'files'])
+    assert.deepEqual(await check(5, { fullCount: '5', realFindings: ['tests/test_login.py:5', 'config/stundenplan.env:2'] }), [])
+    assert.deepEqual(await check(5, { fullCount: '5', realFindings: ['config/stundenplan.env:2'] }), ['realFindings'])
+    assert.deepEqual(Object.keys(await rules(1)).sort(), ['detector', 'file'])
+    assert.deepEqual(Object.keys(await rules(7)).sort(), ['commit', 'files', 'immediate', 'priority'])
+    const { rows } = await db.query("select count(*)::int as n from nexora.hints where body ilike '%json%' or (mission_id <> 10 and body ilike '%results=%')")
+    assert.equal(rows[0].n, 0)
+  } finally { await db.close() }
+})

@@ -11,7 +11,10 @@
 | Workshop- oder Team-Code wird abgelehnt | Verwende für das Team denselben Workshop und dessen zusätzlichen Team-Code. Ein Zweierteam erlaubt zwei Mitglieder. |
 | TruffleHog steht nicht auf dem PATH | Prüfe `command -v trufflehog` und `trufflehog --version` im macOS-Terminal oder in WSL. Unter Windows startest du zuerst `wsl` in PowerShell und verwendest die Linux-Binary in dieser Shell. |
 | Git-Bundle wird nicht erkannt | Entpacke das ZIP, wechsle in seinen Zielordner und verwende `git clone NAME.bundle NAME`. Prüfe die Historie mit `git log --oneline`. |
-| TruffleHog liefert keinen Testtreffer | Stelle sicher, dass der relative Pfad zu `detectors.yml` stimmt und `--results=unverified` gesetzt ist. Prüfe die Version v3.99.8. |
+| TruffleHog liefert keinen Testtreffer | Stelle sicher, dass der relative Pfad zu `detectors.yml` stimmt (nach `cd` in ein geklontes Repository: `../detectors.yml`). Prüfe die Version v3.99.8. |
+| `trufflehog --version` zeigt eine neuere Version oder der erste Scan dauert lange | Der Befehl lief ohne `--no-update`, und TruffleHog hat sich selbst aktualisiert. Installiere v3.99.8 neu und verwende `--no-update` in jedem Befehl. |
+| Mission 4 findet weiterhin nichts | Prüfe die Einrückung des neuen Blocks in `detectors.yml` (zwei Leerzeichen vor `- name`) und dass Keyword und Regex in einfachen Anführungszeichen bzw. eckigen Klammern stehen. |
+| Mission 5: Die Markierung wirkt nicht | `trufflehog:ignore` muss in derselben Zeile wie der Treffer stehen. |
 | Der Pre-Commit-Hook startet in WSL nicht | Lege die Übungskopie im Linux-Heimatverzeichnis ab. Führe dort `git config core.hooksPath hooks` und `chmod +x hooks/pre-commit` aus. |
 | Mission 6 akzeptiert die YAML-Datei nicht | Kopiere die vollständige Datei aus dem Projekt. Prüfe Trigger, Berechtigungen, Checkout, den vorbereiteten Installationsschritt und den einzelnen nativen Scan-Schritt. Bei einer fehlenden Edge Function prüfe den Betrieb von `grade-pipeline` und die Function-Logs. |
 | Eine Missions-URL liefert beim Neuladen 404 | Stelle sicher, dass die veröffentlichte Vercel-Konfiguration das SPA-Rewrite enthält. Downloads liegen unter `/downloads/`. |

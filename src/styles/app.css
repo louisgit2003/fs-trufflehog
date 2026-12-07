@@ -155,7 +155,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .command-head { display: flex; align-items: center; justify-content: space-between; padding: .3rem .65rem .3rem .85rem; color: var(--muted); border-bottom: 1px solid var(--border); font-size: .85rem; gap: .3rem; }
 .command-head > span { display: flex; align-items: center; gap: .45rem; }
 .command-head svg { color: var(--primary); }
-.command pre, .log-view { white-space: pre-wrap; overflow-wrap: anywhere; color: #a5edca; padding: .9rem; font-size: .89rem; }
+.command pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #a5edca; padding: .9rem; font-size: .89rem; }
 
 .ops-layout { display: grid; grid-template-columns: minmax(12rem, 15.75rem) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 .sidebar { position: sticky; top: .8rem; padding: .8rem; }
@@ -225,13 +225,6 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .hint-card { background: var(--surface-deep); border: 1px solid var(--border); border-left: 3px solid var(--warn); padding: .8rem; border-radius: .4rem; }
 .hint-card h3 { margin-bottom: .32rem; }
 .hint-card h3 span { color: var(--warn); font-size: .82rem; margin-left: .4rem; }
-.sortable { display: grid; gap: .4rem; list-style: decimal; padding-inline-start: 1.6rem; }
-.sortable li { display: list-item; background: var(--surface-deep); border: 1px solid var(--border); border-radius: .4rem; padding: .24rem .38rem; cursor: grab; }
-.sortable li::marker { color: var(--muted); font-size: .85rem; }
-.sortable li > svg { display: inline-block; vertical-align: middle; margin-right: .42rem; color: var(--muted); }
-.sortable li[data-dragging=true] { border-color: var(--primary); background: var(--primary-dark); }
-.sort-controls { display: inline-flex; gap: .1rem; float: right; }
-.log-view { border: 1px solid var(--border); background: var(--field); border-radius: .55rem; }
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .55rem; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; }
 caption { text-align: left; color: var(--muted); padding: .6rem .75rem; }

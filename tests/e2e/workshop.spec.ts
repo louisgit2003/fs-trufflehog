@@ -3,17 +3,6 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-async function sort(page: Page, labels: string[]) {
-  const list = page.locator('.sortable > li')
-  for (const [position, label] of labels.entries()) {
-    for (let moves = 0; moves < labels.length; moves++) {
-      if (await list.nth(position).getByText(label, { exact: true }).count()) break
-      await page.getByRole('button', { name: label + ' nach oben verschieben', exact: true }).press('Enter')
-    }
-    await expect(list.nth(position)).toContainText(label)
-  }
-}
-
 async function next(page: Page) {
   await expect(page.getByText(/Mission abgeschlossen ·/)).toBeVisible()
   await page.getByRole('link', { name: 'Nächste Mission' }).click()
@@ -72,16 +61,15 @@ test('Echter Supabase-Workshop: Admin, Zweierteam, sieben Missionen und Abschlus
     expect(download.suggestedFilename()).toBe('hhn-status.zip')
     expect(await download.failure()).toBeNull()
     await participant.getByRole('button', { name: 'Aufgabe', exact: true }).click()
-    await participant.getByLabel('Name des lokalen Detectors').fill('Falsch')
-    await participant.getByLabel('Verification-Status').fill('unverified')
-    await participant.getByLabel('Credential-Typ').fill('api')
+    await participant.getByLabel('Name des Detectors').fill('Falsch')
+    await participant.getByLabel('Betroffene Datei').fill('config/status.yml')
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await expect(participant.getByText('Prüfe deine Antwort.')).toBeVisible()
     await participant.getByRole('button', { name: 'Hinweise (0/3)' }).click()
     await participant.getByRole('button', { name: /Hinweis 1 anfordern/ }).click()
     await expect(participant.getByRole('heading', { name: /Hinweis 1/ })).toBeVisible()
     await participant.getByRole('button', { name: 'Aufgabe', exact: true }).click()
-    await participant.getByLabel('Name des lokalen Detectors').fill('HHNCampusLab')
+    await participant.getByLabel('Name des Detectors').fill('HHNCampusLab')
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await next(participant)
     await expect(participant.getByRole('heading', { name: 'Hidden Credentials', exact: true })).toBeVisible()
@@ -98,30 +86,21 @@ test('Echter Supabase-Workshop: Admin, Zweierteam, sieben Missionen und Abschlus
 
     await participant.getByLabel('logs/application.log', { exact: true }).check()
     await participant.getByLabel('config/application.yml', { exact: true }).check()
-    await participant.getByLabel('Name des lokalen Detectors').fill('HHN Campus Lab')
-    await participant.getByRole('radio', { name: /Umgebung, Berechtigungen/ }).check()
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await next(participant)
     await participant.getByLabel('Betroffene Datei', { exact: true }).fill('config/connector.yml')
     await participant.getByLabel('Commit-ID', { exact: true }).fill('2ce0bca')
-    await participant.getByRole('radio', { name: /frühere Commit bleibt/ }).check()
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await next(participant)
-    const findings = participant.locator('.sortable > li')
-    await findings.filter({ hasText: 'B · Deploy' }).dragTo(findings.first())
-    await expect(findings.first()).toContainText('B · Deploy')
-    await sort(participant, ['B · Deploy', 'A · Registry', 'C · API', 'D · API'])
-    await participant.getByRole('radio', { name: /Umgebung, Rechte/ }).check()
+    await participant.getByLabel(/Wie viele Treffer meldet dein neuer Detector/).fill('3')
+    for (const path of ['config/kasse.env', 'logs/kasse.log', 'src/aufladen.py']) {
+      await participant.getByRole('checkbox', { name: path, exact: true }).check()
+    }
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await next(participant)
-    await participant.getByLabel('Incident-Log filtern').fill('09:18')
-    await expect(participant.locator('.log-view')).toContainText('unexpected lifecycle process')
-    await expect(participant.locator('.log-view')).not.toContainText('09:25')
-    await sort(participant, ['Abhängigkeit aktualisiert', 'Paketinstallation gestartet', 'Unerwarteter Lifecycle-Prozess beobachtet',
-      'Credential-Scan beobachtet', 'Unerwartete Netzwerkverbindung', 'Security-Alert ausgelöst'])
-    await participant.getByRole('radio', { name: /Installation der geänderten Abhängigkeit/ }).check()
-    await participant.getByRole('checkbox', { name: /Runner isolieren/ }).check()
-    await participant.getByRole('checkbox', { name: /Credentials widerrufen/ }).check()
+    await participant.getByLabel(/bevor du etwas markierst/).fill('5')
+    await participant.getByRole('checkbox', { name: 'config/stundenplan.env, Zeile 2' }).check()
+    await participant.getByRole('checkbox', { name: 'tests/test_login.py, Zeile 5' }).check()
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await next(participant)
     await participant.getByLabel('GitHub-Actions-Workflow (YAML)').fill('name: trufflehog')
@@ -130,15 +109,11 @@ test('Echter Supabase-Workshop: Admin, Zweierteam, sieben Missionen und Abschlus
     await participant.getByLabel('GitHub-Actions-Workflow (YAML)').fill(await readFile('exercises/mission-06/reference.yml', 'utf8'))
     await participant.getByRole('button', { name: 'Antwort prüfen' }).click()
     await next(participant)
-    await participant.getByLabel('Betroffenes Repository').fill('hhn-release')
     await participant.getByLabel('Commit-ID des historischen Findings').fill('8352fb9')
-    await participant.getByRole('checkbox', { name: 'API-Credential' }).check()
-    await participant.getByRole('checkbox', { name: 'Deploy-Credential' }).check()
     await participant.getByRole('checkbox', { name: 'config/runtime.env' }).check()
     await participant.getByRole('checkbox', { name: 'config/legacy-release.env' }).check()
     await participant.getByRole('radio', { name: 'Deploy-Credential' }).check()
-    for (const name of [/Betroffene Credentials widerrufen/, /Release-Pfad eingrenzen/, /Audit-Logs und Deployment-Historie/,
-      /zentralen Secret Store/, /Least Privilege/, /verbindlichen CI\/CD-Check/]) {
+    for (const name of [/Betroffene Credentials widerrufen/, /Release-Pfad eingrenzen/, /Audit-Logs und Deployment-Historie/]) {
       await participant.getByRole('checkbox', { name }).check()
     }
     await participant.getByRole('button', { name: 'Incident Report einreichen' }).click()

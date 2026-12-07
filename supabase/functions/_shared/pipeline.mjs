@@ -1,12 +1,31 @@
 
 import { isAlias, parseDocument, visit } from 'yaml'
 
-const scanOptions = [
-  '--config=detectors.yml', '--exclude-paths=scan-exclude.txt', '--no-verification',
+// Pflichtoptionen des nativen Scans. Die übrigen Optionen sind erlaubt, damit ältere Lösungen gültig bleiben.
+const requiredOptions = ['--config=detectors.yml', '--exclude-paths=scan-exclude.txt', '--fail']
+const optionalOptions = ['--no-update', '--no-verification', '--results=unverified', '--fail-on-scan-errors']
+// Ältere Vorlagen mit Docker-Container verwenden absolute Pfade in /work.
+const containerScanOptions = [
+  '--config=/work/detectors.yml', '--exclude-paths=/work/scan-exclude.txt', '--no-verification',
   '--results=unverified', '--no-update', '--fail-on-scan-errors', '--fail',
 ]
-const containerScanOptions = scanOptions.map((option) => option.replace(/^(--(?:config|exclude-paths)=)/, '$1/work/'))
 const legacyScan = 'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work/sample'
+
+// Vereinheitlicht --config wert, -x wert und ./pfad zu --option=pfad.
+function nativeOptions(tokens) {
+  const result = []
+  for (let index = 0; index < tokens.length; index++) {
+    let option = tokens[index]
+    if (option === '-x' || option.startsWith('-x=')) option = '--exclude-paths' + option.slice(2)
+    if (option === '--config' || option === '--exclude-paths') {
+      const value = tokens[++index]
+      if (value === undefined || value.startsWith('-')) return null
+      option += '=' + value
+    }
+    result.push(option.replace(/^(--(?:config|exclude-paths)=)\.\//, '$1'))
+  }
+  return result
+}
 
 function hasScanCommand(value, native, legacy) {
   if (typeof value !== 'string' || /[\r\n]/.test(value.trim())) return false
@@ -18,8 +37,10 @@ function hasScanCommand(value, native, legacy) {
   if (!scan) return false
   const options = scan[1].split(' ')
   if (native) {
-    const relative = options.map((option) => option.replace(/^(--(?:config|exclude-paths)=)\.\//, '$1'))
-    return relative.length === scanOptions.length && scanOptions.every((option) => relative.includes(option))
+    const relative = nativeOptions(options)
+    return relative !== null && new Set(relative).size === relative.length &&
+      requiredOptions.every((option) => relative.includes(option)) &&
+      relative.every((option) => requiredOptions.includes(option) || optionalOptions.includes(option))
   }
   // Previously downloaded workshop templates still use absolute paths in /work.
   return options.length === containerScanOptions.length && containerScanOptions.every((option) => options.includes(option))

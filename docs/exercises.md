@@ -9,13 +9,13 @@ Verteile `public/downloads/hhn-campus-it-aufgaben.zip`. Das Archiv enthält `AUF
 
 | Mission | Download | Untersuchung |
 | --- | --- | --- |
-| 1. First Contact | `hhn-status.zip` | Lokalen Git-Scan ausführen und Detector, Verification und Credential-Typ bestimmen. |
-| 2. Hidden Credentials | `hhn-webapp.zip` | Filesystem scannen und alle betroffenen Pfade einordnen. |
-| 3. Ghosts of Git | `hhn-connector.zip` | Arbeitsstand und Git-Historie vergleichen. Datei, Commit und Grund angeben. |
-| 4. Verified or Not? | `findings.csv` | Vier **simulierte** Findings anhand des IAM-Kontexts priorisieren. |
-| 5. Supply Chain Compromised | `incident.log` | **Simulierte** Logs der Campus IT auswerten, Ereignisse sortieren und Eindämmung wählen. |
-| 6. Secure the Pipeline | `hhn-pipeline.zip` | Checkout, Trigger und Leserechte beibehalten, Secrets per CI prüfen lassen. |
-| 7. The HHN Campus Incident | `hhn-release.zip` | Beide Quellen scannen und einen strukturierten Incident Report einreichen. |
+| 1. First Contact | `hhn-status.zip` | Ersten Git-Scan ausführen (Befehl vollständig) und Detector und Datei ablesen. |
+| 2. Hidden Credentials | `hhn-webapp.zip` | Filesystem-Scan mit Lücke für das Ziel. Alle betroffenen Dateien finden. |
+| 3. Ghosts of Git | `hhn-connector.zip` | Lücken für Modus und Ziel. Arbeitsstand und Git-Historie vergleichen, Datei und Commit angeben. |
+| 4. Eigener Detector | `hhn-mensakarte.zip` | In `detectors.yml` einen Detector mit Keyword und Regex ergänzen (Lückentext). |
+| 5. Fehlalarme markieren | `hhn-stundenplan.zip` | Harmlose Treffer mit `trufflehog:ignore` markieren, echte Funde behalten. |
+| 6. Secure the Pipeline | `hhn-pipeline.zip` | `--exclude-paths` und `--fail` über `--help` finden und den Scan in die Pipeline eintragen. |
+| 7. The HHN Campus Incident | `hhn-release.zip` | Ohne vorgegebenen Scan-Befehl beide Quellen scannen und einen kurzen Incident Report einreichen. |
 
 ## Optionale Vertiefungen
 
@@ -23,9 +23,9 @@ In der Webanwendung schaltet sich jede Vertiefung nach ihrer zugehörigen Pflich
 
 | Vertiefung | Freischaltung nach | Material | Richtzeit |
 | --- | --- | --- | ---: |
-| 8. JSON-Findings auswerten | 2. Hidden Credentials | `hhn-json-belege.zip` | 10 Min. |
+| 8. Versteckte Dateien und Sicherungen | 2. Hidden Credentials | `hhn-campus-app.zip` | 10 Min. |
 | 9. Wer steht im Commit? | 3. Ghosts of Git | `hhn-commit-spur.zip` | 10 Min. |
-| 10. Verification richtig lesen | 4. Verified or Not? | `hhn-verification.zip` und Prüfprotokoll in der Aufgabe | 8 Min. |
+| 10. Verification richtig lesen | 4. Eigener Detector | `hhn-verification.zip` und Prüfprotokoll in der Aufgabe | 8 Min. |
 | 11. Testpfade gezielt filtern | 2. Hidden Credentials | `hhn-mensa-scan.zip` | 12 Min. |
 | 12. Pre-Commit und Git-Index | 6. Secure the Pipeline | `hhn-index-hook.zip` | 15 Min. |
 
@@ -33,9 +33,11 @@ Die Vertiefungen greifen die zusätzlichen Untersuchungs- und Präventionsaufgab
 
 ## TruffleHog v3.99.8
 
-`detectors.yml` enthält den Custom Detector `HHNCampusLab`. Er erkennt synthetische Labormuster mit den Typen `api`, `deploy` und `registry`. `--no-verification` überspringt Provider-Prüfungen. `--results=unverified` gibt die Findings aus. `--no-update` lässt Update-Prüfungen während des Scans aus. Die Anwendung zeigt pro Mission die vollständigen Befehle.
+`detectors.yml` enthält den Custom Detector `HHNCampusLab`. Er erkennt synthetische Labormuster mit den Typen `api`, `deploy` und `registry`. In Mission 4 ergänzen die Teilnehmenden einen eigenen Detector `HHNMensaKarte`.
 
-Git-Scans laufen nach dem Klonen aus dem Repository mit `trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors file://.`. Filesystem-Scans übergeben als letzte Argumente die zu prüfenden Pfade. Die Standardausgabe zeigt einen lesbaren Block pro Treffer. Vertiefung 8 nutzt `--json`, weil dort die Felder des JSON-Reports untersucht werden. In der Final Mission werden die Projektpfade explizit angegeben, damit die beiden Scan-Quellen vergleichbar bleiben.
+Alle Befehle folgen dem Grundbefehl `trufflehog <modus> --config=detectors.yml --no-update <ziel>`. Ohne `--no-update` aktualisiert sich die Release-Binary beim Start selbst auf die neueste Version. Weitere Optionen kommen nur dort dazu, wo sie Thema sind: `--fail` und `--exclude-paths` in Mission 6 und Vertiefung 11, `--no-verification` und `--results` in Vertiefung 10. Die Standardausgabe zeigt einen lesbaren Block pro Treffer. JSON-Ausgabe wird im Workshop nicht verwendet.
+
+Organisatorische Befehle (Entpacken, `git clone`, `cd`, Git-Einrichtung) stehen immer vollständig in der Aufgabe. Der Scan-Befehl ist in Mission 1 vollständig, in den Missionen 2 bis 6 ein Lückentext und in Mission 7 selbst zu bauen.
 
 ## Terminal für den Workshop
 
@@ -43,7 +45,7 @@ Führe die Befehle im macOS-Terminal oder in der WSL-Shell aus. Unter Windows ö
 
 ## CI-Übung
 
-Führe den nativen Scan im Ordner `hhn-pipeline` aus. Lies den Exitcode direkt danach mit `printf 'Exitcode: %s\n' "$?"` ab. Mit dem synthetischen Finding liefert er 183, mit einem Platzhalter 0. Der Workflow übernimmt denselben Scan-Befehl. Der vorbereitete Installationsschritt ist für den Ubuntu-Runner von GitHub Actions bestimmt. Die Edge Function prüft die eingereichte YAML-Datei strukturell und speichert das Ergebnis. Die [Referenzdatei](../exercises/mission-06/reference.yml) liegt bei den Unterlagen für die Kursleitung.
+Der Scan läuft im Ordner `hhn-pipeline`. Den Exitcode liest man direkt danach mit `printf 'Exitcode: %s\n' "$?"` ab. Mit dem synthetischen Finding liefert er 183, mit einem Platzhalter 0. Der Workflow übernimmt denselben Scan-Befehl. Der vorbereitete Installationsschritt ist für den Ubuntu-Runner von GitHub Actions bestimmt. Die Edge Function prüft die eingereichte YAML-Datei strukturell. Die [Referenzdatei](../exercises/mission-06/reference.yml) liegt bei den Unterlagen für die Kursleitung.
 
-Die automatisierte Fixture-Prüfung bestätigt Detector, Status, Fundorte, Git-Historie, Commit-IDs und CI-Exitcodes. Die [Lösungen](solutions.md) dokumentieren die erwarteten Ergebnisse.
+Die automatisierte Fixture-Prüfung bestätigt Detector, Fundorte, Git-Historie, Commit-IDs, den eigenen Detector aus Mission 4, die Ignore-Markierungen aus Mission 5 und die CI-Exitcodes. Die [Lösungen](solutions.md) dokumentieren die erwarteten Ergebnisse.
 

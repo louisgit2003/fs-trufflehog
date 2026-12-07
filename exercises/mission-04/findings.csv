@@ -1,5 +1,0 @@
-id;detector;datei;status;umfang;umgebung;auswirkung
-A;Registry;release/registry.env;simuliert verified;Publizieren und Löschen;Produktion;Release-Artefakte austauschbar
-B;Deploy;config/deploy.yml;simuliert unverified;Produktions-Deployments laut IAM;Produktion;Rollout manipulierbar
-C;API;logs/preview.log;simuliert verified;Nur lesender Zugriff;Staging;Vorschaudaten lesbar
-D;API;fixtures/sample.txt;simuliert unverified;Kein Zugriff laut Inventar;Lokales Labor;Kein produktiver Zugriff belegt

@@ -105,8 +105,8 @@ try {
     commit(cwd, 'Updated Documentation', 3)
     return leak
   })
-  publish('findings.csv', source('mission-04/findings.csv'))
-  publish('incident.log', source('mission-05/incident.log'))
+  archive('hhn-mensakarte', { 'detectors.yml': source('detectors.yml'), ...collect(join(exercises, 'mission-04/project'), 'hhn-mensakarte/') })
+  archive('hhn-stundenplan', { 'detectors.yml': source('detectors.yml'), ...collect(join(exercises, 'mission-05/project'), 'hhn-stundenplan/') })
   archive('hhn-pipeline', collect(join(exercises, 'mission-06/project'), 'hhn-pipeline/'))
   const final = bundle('hhn-release', (cwd) => {
     write(cwd, 'README.md', '# HHN Campusportal Release Service\n')
@@ -121,7 +121,7 @@ try {
     return leak
   })
 
-  archive('hhn-json-belege', {
+  archive('hhn-campus-app', {
     'detectors.yml': source('detectors.yml'),
     'hhn-campus-app/.env': source('extra-json/project/campus.env'),
     'hhn-campus-app/backup/alt.conf': source('extra-json/project/backup/alt.conf'),
