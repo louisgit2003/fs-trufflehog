@@ -11,12 +11,15 @@ const student = '10000000-0000-4000-8000-000000000002'
 const partner = '10000000-0000-4000-8000-000000000003'
 const stranger = '10000000-0000-4000-8000-000000000004'
 
-async function setup() {
+async function setup({ before } = {}) {
   const db = new PGlite()
   await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key);")
   await db.exec("create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;")
   await db.exec("create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('is_anonymous',coalesce(current_setting('request.jwt.claim.anonymous',true),'true')) $$;")
-  for (const file of (await readdir(migrations)).sort()) await db.exec(await readFile(new URL(file, migrations), 'utf8'))
+  for (const file of (await readdir(migrations)).sort()) {
+    if (file === before) break
+    await db.exec(await readFile(new URL(file, migrations), 'utf8'))
+  }
   for (const id of [admin, student, partner, stranger]) await db.query('insert into auth.users values ($1)', [id])
   await db.query("insert into nexora.profiles values ($1,'admin')", [admin])
   return db
@@ -143,7 +146,7 @@ test('Einzelbeitritt akzeptiert einen Buchstaben und hält gleichnamige Einsätz
     await asUser(db, admin, false)
     const wid = await scalar(db, "public.create_workshop('Campus-Test',120)")
     const { session } = await scalar(db, 'public.admin_board($1)', [wid])
-    assert.match(session.joinCode, /^HHN-/)
+    assert.match(session.joinCode, /^HHN-[0-9A-F]{10}$/)
     const join = (participant, team, mode) => scalar(db, 'public.join_workshop($1,$2,$3,$4)', [session.joinCode, participant, team, mode])
     await asUser(db, student)
     await assert.rejects(join(' \t ', null, 'solo'), /Anzeigenamen/)
@@ -163,6 +166,34 @@ test('Einzelbeitritt akzeptiert einen Buchstaben und hält gleichnamige Einsätz
     assert.equal((await scalar(db, 'public.submit_answer($1,1::smallint,$2::jsonb)', [wid, JSON.stringify(answer)])).correct, true)
     await asUser(db, partner)
     assert.equal((await scalar(db, 'public.student_board($1)', [wid])).totals.completed, 0)
+  } finally { await db.close() }
+})
+
+test('Bestehende Sessions erhalten HHN-Codes und bleiben über geteilte Codes erreichbar', async () => {
+  const campusItMigration = '20261124000600_hhn_campus_it.sql'
+  const db = await setup({ before: campusItMigration })
+  try {
+    const join = (code, name, teamName = null) => scalar(db, "public.join_workshop($1,$2,$3,'solo')", [code, name, teamName])
+    await asUser(db, admin, false)
+    const wid = await scalar(db, "public.create_workshop('Bestehende Session',120)")
+    const initial = await scalar(db, 'public.admin_board($1)', [wid])
+    const oldCode = initial.session.joinCode
+    assert.match(oldCode, /^NEXORA-[0-9A-F]{10}$/)
+    const newCode = oldCode.replace('NEXORA-', 'HHN-')
+    await asUser(db, student)
+    assert.equal(await join(oldCode, 'Alex', 'Alex'), wid)
+
+    for (const file of (await readdir(migrations)).sort().filter((file) => file >= campusItMigration)) {
+      await db.exec(await readFile(new URL(file, migrations), 'utf8'))
+    }
+    await asUser(db, admin, false)
+    const { session, teams } = await scalar(db, 'public.admin_board($1)', [wid])
+    assert.equal(session.joinCode, newCode)
+    assert.equal(teams[0].name, 'Alex')
+    await asUser(db, partner)
+    assert.equal(await join(` ${oldCode.toLowerCase()} `, 'Jana'), wid)
+    await asUser(db, stranger)
+    assert.equal(await join(newCode, 'Kim'), wid)
   } finally { await db.close() }
 })
 
