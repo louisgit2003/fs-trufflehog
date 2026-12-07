@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { Activity, BookOpen, Check, Circle, Clock3, Download, Flag, KeyRound, LayoutDashboard,
@@ -142,7 +142,7 @@ export function Dashboard() {
 
 function MissionPace({ mission }: { mission: Mission }) {
   const now = useNow()
-  if (!mission.openedAt) return null
+  if (!mission.openedAt || mission.openedAt === mission.completedAt) return null
   const used = elapsed(mission.openedAt, mission.completedAt || now)
   return <span className={used >= mission.minutes * 60 && !mission.completedAt ? 'timer-warning' : ''}><Clock3 size={16} aria-hidden />
     {clock(used)} {used >= mission.minutes * 60 && !mission.completedAt ? '· Richtzeit erreicht' : 'seit Missionsaufruf'}</span>
@@ -158,17 +158,21 @@ export function MissionRoute() {
 
 function MissionScreen({ mission, context }: { mission: Mission; context: Context }) {
   const [section, setSection] = useState<'task' | 'resources' | 'hints'>('task')
+  const enteredMission = useRef(false)
   const query = useQueryClient()
   const navigate = useNavigate()
   const { data, id, root } = context
   const target = { wid: id, mid: mission.id }
   const canPlay = mission.status === 'available' && data.session.status === 'running'
   const refresh = () => query.invalidateQueries({ queryKey: boardKey(id) })
-  const { mutate: open } = useMutation({
+  const { mutate: open, isPending: opening, error: openError } = useMutation({
     mutationFn: () => rpc('open_mission', target),
     onSuccess: refresh,
   })
   useEffect(() => {
+    // A mission already on screen may become available during a board refresh.
+    if (enteredMission.current) return
+    enteredMission.current = true
     if (canPlay && !mission.openedAt) open()
   }, [canPlay, mission.openedAt, open])
   const answer = useMutation({
@@ -223,8 +227,13 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
             {data.team.completedAt && <Button asChild><Link to={root + '/abschluss'}><Flag size={17} aria-hidden /> Incident-Abschluss</Link></Button>}
             {next && <Button asChild><Link to={root + '/mission/' + next.id}>{optional ? 'Nächste Vertiefung' : 'Nächste Mission'}</Link></Button>}
           </div>
-        </> : canPlay ? <AnswerForm mission={mission.id} send={answer.mutate} pending={answer.isPending} error={answer.error} grade={answer.data} />
-          : <SessionNotice state={data.session.status} />}
+        </> : !canPlay ? <SessionNotice state={data.session.status} />
+          : mission.openedAt ? <AnswerForm mission={mission.id} send={answer.mutate} pending={answer.isPending} error={answer.error} grade={answer.data} />
+          : <div className="stack"><ErrorNotice error={openError} /><div>
+            <Button type="button" disabled={opening} onClick={() => open()}>
+              {opening ? 'Mission wird gestartet …' : 'Mission starten'}
+            </Button>
+          </div></div>}
       </section></div>
       {section === 'resources' && <section className="panel padded stack"><h2>Übungsdaten</h2>
         <p>{resource.directions}</p><div className="actions">{resource.downloads.map((download) => <Button asChild key={download.file} variant="outline">

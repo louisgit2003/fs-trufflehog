@@ -1,7 +1,7 @@
 # HHN Campusportal Build Check
 
-Ergänze `.github/workflows/scan.yml` um einen Scan des Arbeitsbaums. Das Aufgabenblatt und die Webanwendung beschreiben die Bedingungen für den Scan. Gib die vollständige YAML-Datei ab.
+Ergänze `.github/workflows/scan.yml` nach dem vorbereiteten Installationsschritt um einen nativen TruffleHog-Scan des Arbeitsbaums. Das Aufgabenblatt und die Webanwendung beschreiben die Bedingungen für den Scan. Gib die vollständige YAML-Datei ab.
 
-Teste lokal mit `node validate.mjs`. Dazu müssen Node.js und TruffleHog v3.99.8 auf dem PATH liegen. Du kannst auch den Pfad zur TruffleHog-Binary übergeben. Der Test scannt den Arbeitsbaum unter Ausschluss von `.git` und erwartet für das Finding Exitcode 183. Entferne danach den Testwert aus `sample/release.env` und prüfe mit `node validate.mjs --clean`, dass der Scan Exitcode 0 liefert.
+Führe den Scan-Befehl im macOS-Terminal oder in WSL in diesem Projektordner aus. Lies den Exitcode direkt danach mit `printf 'Exitcode: %s\n' "$?"` ab. Beim Finding ist 183 zu erwarten. Ersetze anschließend den Testwert in `sample/release.env` durch einen Platzhalter und wiederhole den Scan. Dann ist 0 zu erwarten.
 
-GitHub Actions führt das Beispiel erst nach einem Push oder einem Pull Request aus. Verwende dafür ausschließlich ein eigenes Workshop-Repository.
+`install-trufflehog.sh` läuft auf dem Ubuntu-Runner in GitHub Actions. Für den Workshop genügen der lokale Test und die Abgabe der YAML-Datei.

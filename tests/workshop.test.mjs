@@ -112,6 +112,11 @@ test('Workshop: Rollen, Teamgrenzen, Scoring, Fortschritt, Hinweise und Admin-Ak
     const teamAction = (action, mission) => scalar(db, 'public.admin_action($1,$2,$3,$4::smallint)', [wid, action, tid, mission])
     await teamAction('grant_hint', 2)
     await teamAction('unlock', 4)
+    await asUser(db, student)
+    const unlocked = (await board()).missions.find((mission) => mission.id === 4)
+    assert.equal(unlocked.status, 'available')
+    assert.equal(unlocked.openedAt, null)
+    await asUser(db, admin, false)
     await scalar(db, "public.admin_action($1,'disable',null,4::smallint)", [wid])
     await scalar(db, "public.admin_action($1,'pause')", [wid])
     await asUser(db, student)
@@ -249,6 +254,12 @@ test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschr
     await asUser(db, student)
     const afterTwo = await board()
     assert.deepEqual(afterTwo.optionalMissions.filter((mission) => mission.status === 'available').map((mission) => mission.id), [8, 11])
+    assert.equal(afterTwo.optionalMissions[0].openedAt, null)
+    await scalar(db, 'public.open_mission($1,8::smallint)', [wid])
+    const startedAt = (await board()).optionalMissions[0].openedAt
+    assert.ok(startedAt)
+    await scalar(db, 'public.open_mission($1,8::smallint)', [wid])
+    assert.equal((await board()).optionalMissions[0].openedAt, startedAt)
     assert.equal(await scalar(db, 'public.use_hint($1,8::smallint)', [wid]), 1)
     const wrong = await grade(8, { ...answers[8], backupLine: '2' })
     assert.deepEqual(wrong, { correct: false, fields: ['backupLine'] })
@@ -267,6 +278,10 @@ test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschr
     await scalar(db, "public.admin_action($1,'enable',null,11::smallint)", [wid])
     for (const id of [1, 3, 4, 5, 6]) await complete(id)
     await asUser(db, student)
+    const swappedAuthor = await grade(9, { ...answers[9], author: answers[9].authorTime, authorTime: answers[9].author })
+    assert.deepEqual(swappedAuthor, { correct: false, fields: ['author', 'authorTime'] })
+    const wrongAuthorTime = await grade(9, { ...answers[9], authorTime: '2026-01-12T09:00:00+00:00' })
+    assert.deepEqual(wrongAuthorTime, { correct: false, fields: ['authorTime'] })
     for (const id of [9, 10, 11]) assert.equal((await grade(id, answers[id])).correct, true)
     assert.equal((await board()).team.completedAt, null)
 
@@ -289,18 +304,24 @@ test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschr
 test('Workflow wird strukturell geprüft. Unsichere oder wirkungslose Varianten fallen durch.', async () => {
   const source = await readFile(new URL('../exercises/mission-06/reference.yml', import.meta.url), 'utf8')
   const instructions = await readFile(new URL('../src/features/missions/content.ts', import.meta.url), 'utf8')
-  const scanCommand = source.split(/\r?\n/).find((line) => line.trimStart().startsWith('run: ')).trim().slice(5)
+  const scanCommand = source.split(/\r?\n/).find((line) => line.trimStart().startsWith('run: trufflehog')).trim().slice(5)
   assert.ok(instructions.includes(scanCommand))
   assert.deepEqual(gradePipeline(source), [])
   assert.deepEqual(gradePipeline(source.replace('[push, pull_request]', '\n  push: {}\n  pull_request:')), [])
   assert.deepEqual(gradePipeline(source.replace('--no-update --fail-on-scan-errors', '--fail-on-scan-errors --no-update')), [])
-  const legacy = source.replace('HHN Campusportal Secret Scan', 'Nexora build').replace('persist-credentials: false', 'fetch-depth: 0')
+  const install = / {6}- name: Install TruffleHog\r?\n {8}run: bash install-trufflehog\.sh\r?\n/
+  const container = source.replace(install, '').replace(scanCommand,
+    'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --exclude-paths=/work/scan-exclude.txt --no-verification --results=unverified --no-update --fail-on-scan-errors --fail /work')
+  assert.deepEqual(gradePipeline(container), [])
+  const legacy = container.replace('HHN Campusportal Secret Scan', 'Nexora build').replace('persist-credentials: false', 'fetch-depth: 0')
     .replace(' --exclude-paths=/work/scan-exclude.txt', '').replace('--fail /work', '--fail /work/sample')
   assert.deepEqual(gradePipeline(legacy), [])
   for (const changed of [
     'name: trufflehog', source.replace('contents: read', 'contents: write'), source.replace('persist-credentials: false', 'persist-credentials: true'),
     source.replace('[push, pull_request]', '[push]'),
-    source.replace('--fail /work', '/work'), source.replace('--fail /work', '--fail /work/sample'), source.replace('ubuntu-latest', 'windows-latest'),
+    source.replace('--fail .', '.'), source.replace('--fail .', '--fail sample'), source.replace('ubuntu-latest', 'windows-latest'),
+    source.replace('--fail .', '--fail . || true'), source.replace(install, ''),
+    source.replace('bash install-trufflehog.sh', 'echo skip installation'), source.replace('bash install-trufflehog.sh', '{ trim: false }'),
     source.replace('        run:', '        continue-on-error: true\n        run:'), source.replace('        run:', '        if: false\n        run:'),
     source.replace('        run:', '        run: echo ignored\n        run:'), source + '\nname: duplicate',
   ]) assert.ok(gradePipeline(changed).length, changed)

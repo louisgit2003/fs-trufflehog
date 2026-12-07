@@ -118,10 +118,9 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
 }
 
 const instructions = {
-  Windows: { setup: 'Lade das passende Windows-Archiv herunter und entpacke es. Lege trufflehog.exe in einen PATH-Ordner oder verwende den vollständigen Pfad in PowerShell. Installiere Git for Windows.', test: 'trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt' },
-  macOS: { setup: 'Verwende das darwin-Archiv für Apple Silicon (arm64) oder Intel (amd64). Entpacke trufflehog in einen Ordner auf deinem PATH. Installiere Git bei Bedarf über die Xcode Command Line Tools.', test: 'trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt' },
-  Linux: { setup: 'Wähle das linux-Archiv passend zu deiner Architektur. Entpacke trufflehog in einen Ordner auf deinem PATH. Installiere Git über die Paketverwaltung deiner Distribution.', test: 'trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt' },
-  Docker: { setup: 'Docker und Git müssen lokal eingerichtet sein. Führe die Befehle im entpackten Setup-Ordner aus. Verwende auf Windows PowerShell. $PWD muss auf diesen Ordner zeigen.', test: 'docker run --rm --network none -v "$PWD:/work:ro" trufflesecurity/trufflehog:3.99.8 filesystem --config=/work/detectors.yml --no-verification --results=unverified --no-update --json /work/check.txt' },
+  Windows: 'Starte mit wsl in PowerShell deine Linux-Shell. Verwende dort Git und das linux-Archiv für deine Architektur (amd64 oder arm64). Entpacke trufflehog in einen Ordner auf deinem Linux-PATH. Lege die Übungskopien im Linux-Heimatverzeichnis ab.',
+  macOS: 'Öffne Terminal. Verwende das darwin-Archiv für Apple Silicon (arm64) oder Intel (amd64). Entpacke trufflehog in einen Ordner auf deinem PATH. Installiere Git bei Bedarf über die Xcode Command Line Tools.',
+  Linux: 'Öffne dein Terminal. Wähle das linux-Archiv passend zu deiner Architektur. Entpacke trufflehog in einen Ordner auf deinem PATH. Installiere Git über die Paketverwaltung deiner Distribution.',
 }
 
 export function Setup() {
@@ -130,29 +129,30 @@ export function Setup() {
     return platform.includes('win') ? 'Windows' : platform.includes('mac') ? 'macOS' : 'Linux'
   })
   const [confirmed, setConfirmed] = useState(() => localStorage.getItem('nexora-setup') === 'confirmed')
-  const command = os === 'Docker' ? 'docker run --rm trufflesecurity/trufflehog:3.99.8' : 'trufflehog'
-  const testCommand = os === 'Docker' ? instructions[os].test.replace('$PWD', /windows/i.test(navigator.userAgent) ? '$($PWD.Path)' : '$PWD') : instructions[os].test
   return <Shell right={<Link to="/">Workshop beitreten</Link>}><div className="narrow stack">
     <header className="page-heading"><p className="eyebrow"><Terminal size={16} aria-hidden /> WORKSHOP-ONBOARDING</p><h1>Terminal einrichten</h1>
       <p className="lede">Die Missionen nutzen TruffleHog v3.99.8 und Git auf deinem Rechner.</p>
     </header>
     <section className="panel stack padded"><h2>1. Werkzeuge installieren</h2>
       <label className="select-label">Betriebssystem oder Laufzeit<select value={os} onChange={(event) => setOs(event.target.value as keyof typeof instructions)}>
-        {Object.keys(instructions).map((name) => <option key={name}>{name}</option>)}
+        {Object.keys(instructions).map((name) => <option key={name} value={name}>{name === 'Windows' ? 'Windows (WSL)' : name}</option>)}
       </select></label>
-      <p>{instructions[os].setup}</p>
+      <p>{instructions[os]}</p>
+      {os === 'Windows' && <Command title="In PowerShell ausführen">wsl</Command>}
       <div className="actions"><a className="text-link" href="https://github.com/trufflesecurity/trufflehog/releases/tag/v3.99.8" target="_blank" rel="noreferrer">TruffleHog v3.99.8</a>
-        <a className="text-link" href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git herunterladen</a></div>
-      <Command>{'git --version\n' + command + ' --version\n' + command + ' --help'}</Command>
+        {os === 'Windows'
+          ? <a className="text-link" href="https://learn.microsoft.com/windows/wsl/install" target="_blank" rel="noreferrer">WSL einrichten</a>
+          : <a className="text-link" href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git herunterladen</a>}</div>
+      <Command>{'git --version\ntrufflehog --version'}</Command>
     </section>
     <section className="panel stack padded"><h2>2. Testscan ausführen</h2>
-      <p>Lade das Paket herunter und entpacke es. Öffne ein Terminal im entpackten Ordner und führe den Befehl aus. Erwartet wird ein Treffer in <code>check.txt</code> mit <code>ExtraData.name: HHNCampusLab</code> und <code>Verified: false</code>.</p>
-      {os === 'Docker' && <Command title="Container-Image laden">{'docker pull trufflesecurity/trufflehog:3.99.8'}</Command>}
+      <p>Lade das Paket herunter und entpacke es. Öffne ein Terminal im entpackten Ordner und führe den Befehl aus. Erwartet wird <code>Found unverified result</code> für <code>check.txt</code> mit <code>Name: HHNCampusLab</code>.</p>
       <div className="actions">
         <Button variant="outline" asChild><a href="/downloads/setup.zip" download>Testpaket herunterladen</a></Button>
         <Button variant="outline" asChild><a href="/downloads/hhn-campus-it-aufgaben.zip" download>Alle Aufgaben herunterladen</a></Button>
+        <Button variant="outline" asChild><a href="/downloads/trufflehog-spickzettel.pdf" download>Spickzettel als PDF</a></Button>
       </div>
-      <Command>{testCommand}</Command>
+      <Command>trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update check.txt</Command>
       <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => {
         setConfirmed(event.target.checked)
         localStorage.setItem('nexora-setup', event.target.checked ? 'confirmed' : '')

@@ -1,7 +1,9 @@
 
 # Installation und Deployment
 
-## Lokale Voraussetzungen
+Für die Teilnahme am Workshop genügen Git und TruffleHog im macOS-Terminal oder in WSL. Die folgenden Schritte richten die Webanwendung und den Supabase-Entwicklungsstack ein.
+
+## Lokale Voraussetzungen für die Webanwendung
 
 - Node.js ab 22.12, npm und Git für Frontend, Tests und Git-Bundles
 - Docker und Supabase CLI v3 für lokale Authentifizierung, PostgreSQL, PostgREST und Edge Runtime
@@ -95,4 +97,14 @@ Sobald die Migration und die Edge Function veröffentlicht sind, pushe die Ände
 ## Update für die Campus-IT-Vertiefungen
 
 Wende vor dem Vercel-Deployment die neue Supabase-Migration für die Vertiefungen mit `supabase db push --remote` an. Der bestehende Edge-Workflow für Mission 6 ist von diesem Update unabhängig. Bereits absolvierte Pflichtmissionen zählen für die Freischaltung der Vertiefungen.
+
+## Update für den nativen Pipeline-Scan
+
+Spiele die Migration für die Hinweise und Mustererklärung ein. Veröffentliche `grade-pipeline` vor dem Vercel-Build, damit der neue Starter bei der Abgabe akzeptiert wird. Die Edge Function akzeptiert auch die früheren Workflow-Vorlagen.
+
+```sh
+supabase db push --remote --dry-run
+supabase db push --remote
+supabase functions deploy grade-pipeline --no-verify-jwt --use-api
+```
 

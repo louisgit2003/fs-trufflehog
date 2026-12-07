@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { unzipSync } from 'fflate'
+import { parse } from 'yaml'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const input = process.argv[2] || process.env.TRUFFLEHOG_BIN || 'trufflehog'
@@ -59,7 +60,7 @@ try {
   const exerciseFiles = [
     'setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'findings.csv', 'incident.log',
     'hhn-pipeline.zip', 'hhn-release.zip', 'hhn-json-belege.zip', 'hhn-commit-spur.zip',
-    'hhn-pruefprotokoll.csv', 'hhn-mensa-scan.zip', 'hhn-index-hook.zip',
+    'hhn-verification.zip', 'hhn-mensa-scan.zip', 'hhn-index-hook.zip', 'trufflehog-spickzettel.pdf',
   ]
   assert.deepEqual(Object.keys(handout).sort(), ['AUFGABEN.md', ...exerciseFiles].sort())
   for (const name of exerciseFiles) {
@@ -81,15 +82,18 @@ try {
   scan(ghost, 'git', '../detectors.yml', ['file://.'], [['config/connector.yml', 'deploy', '2ce0bca6692a60d4af4980f7132cd6f8b2999d52']])
   const pipeline = join(unpack('hhn-pipeline'), 'hhn-pipeline')
   const pipelineFlags = ['--exclude-paths=scan-exclude.txt', '--fail']
+  const workflow = parse(readFileSync(join(root, 'exercises/mission-06/reference.yml'), 'utf8'))
+  const [runnerCommand, ...runnerArgs] = workflow.jobs['secret-scan'].steps.at(-1).run.split(' ')
+  assert.equal(runnerCommand, 'trufflehog')
   scan(pipeline, 'filesystem', 'detectors.yml', ['.'], [['sample/release.env', 'registry', 2]], pipelineFlags, 183)
-  call(process.execPath, ['validate.mjs', binary], pipeline)
+  call(binary, runnerArgs, pipeline, 183)
   const sample = join(pipeline, 'sample/release.env')
   const gitMetadata = join(pipeline, '.git')
   mkdirSync(gitMetadata)
   writeFileSync(join(gitMetadata, 'metadata-test'), readFileSync(sample))
   writeFileSync(sample, '# Clean control\n')
   scan(pipeline, 'filesystem', 'detectors.yml', ['.'], [], pipelineFlags)
-  call(process.execPath, ['validate.mjs', binary, '--clean'], pipeline)
+  call(binary, runnerArgs, pipeline)
   const final = clone('hhn-release', 4)
   scan(final, 'filesystem', '../detectors.yml', ['config', 'src', 'incident', '.github', 'README.md'], [['config/runtime.env', 'api', 2]])
   scan(final, 'git', '../detectors.yml', ['file://.'], [
@@ -101,8 +105,14 @@ try {
   scan(evidence, 'filesystem', 'detectors.yml', ['hhn-campus-app'], [
     ['hhn-campus-app/.env', 'api', 2], ['hhn-campus-app/backup/alt.conf', 'registry', 3],
   ])
-  const verified = call(binary, ['filesystem', '--config=detectors.yml', ...scanFlags.filter((flag) => flag !== '--results=unverified'),
-    '--results=verified', 'hhn-campus-app'], evidence)
+  const verification = unpack('hhn-verification')
+  const verificationFlags = scanFlags.filter((flag) => !['--json', '--results=unverified'].includes(flag))
+  const compareScan = (result) => call(binary, ['filesystem', '--config=detectors.yml', ...verificationFlags,
+    '--results=' + result, 'hhn-verification'], verification)
+  const unverified = compareScan('unverified')
+  assert.equal((unverified.match(/^Found unverified result\b/gm) ?? []).length, 2)
+  assert.match(unverified, /^Name: HHNCampusLab$/m)
+  const verified = compareScan('verified')
   assert.equal(verified.trim(), '')
 
   const attribution = clone('hhn-commit-spur', 3)

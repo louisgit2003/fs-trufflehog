@@ -97,15 +97,20 @@ const verificationMeanings: Option[] = [
   ['unchecked', 'Der Scanner hat das Muster erkannt und die Verifikation übersprungen.'],
   ['valid', 'Der Dienst hat die Gültigkeit bestätigt.'],
 ]
+const commitLabels = {
+  author: 'Autor (Name)',
+  committer: 'Committer (Name)',
+  authorTime: 'Autorzeitpunkt (ISO-Format)',
+}
 
 const fields: Record<string, string> = {
   detector: 'Name des lokalen Detectors', verification: 'Verification-Status', credential: 'Credential-Typ', files: 'Betroffene Dateien', assessment: 'Bewertung',
   file: 'Betroffene Datei', commit: 'Commit-ID', reason: 'Begründung', order: 'Priorisierung', timeline: 'Timeline', vector: 'Auslöser',
   containment: 'Eindämmung', repository: 'Repository', credentials: 'Credential-Typen', priority: 'Höchste Priorität',
   immediate: 'Sofortmaßnahmen', prevention: 'Prävention', workflow: 'Workflow-Konfiguration', line: 'Zeilennummer',
-  rootPath: 'Datei im Projektstamm', rootType: 'Credential-Typ im Projektstamm', rootLine: 'Zeile im Projektstamm',
-  backupPath: 'Datei in der Sicherung', backupType: 'Credential-Typ der Sicherung', backupLine: 'Zeile der Sicherung',
-  verifiedMeaning: 'Bedeutung des Verification-Status', author: 'Autor', committer: 'Committer', authorTime: 'Autorzeitpunkt',
+  rootPath: 'Dateipfad (Projektstamm)', rootType: 'Credential-Typ (Projektstamm)', rootLine: 'Zeilennummer (Projektstamm)',
+  backupPath: 'Dateipfad (Sicherung)', backupType: 'Credential-Typ (Sicherung)', backupLine: 'Zeilennummer (Sicherung)',
+  verifiedMeaning: 'Bedeutung des Verification-Status', ...commitLabels,
   attribution: 'Aussagekraft der Git-Metadaten', firstAction: 'Sofortmaßnahme', unverifiedCount: 'Unverified-Trefferzahl',
   verifiedCount: 'Verified-Trefferzahl', retryCase: 'Zu wiederholender Prüffall', fullCount: 'Trefferzahl vor dem Filter',
   filteredCount: 'Trefferzahl nach dem Filter', remainingFiles: 'Verbleibende Pfade', filterCaveat: 'Aussagekraft des Filters',
@@ -115,7 +120,7 @@ const fields: Record<string, string> = {
 
 function TaskFields({ mission, order, setOrder }: { mission: number; order: string[]; setOrder: (value: string[]) => void }): ReactNode {
   switch (mission) {
-    case 1: return <><TextField id="detector" label="Name des lokalen Detectors" placeholder="Name aus ExtraData.name" />
+    case 1: return <><TextField id="detector" label="Name des lokalen Detectors" placeholder="Feld Name im Treffer" />
       <TextField id="verification" label="Verification-Status" placeholder="Status des Findings" />
       <TextField id="credential" label="Credential-Typ" placeholder="Typ oder Name des Konfigurationsfelds" /></>
     case 2: return <><Choices name="files" title="Welche Dateien sind betroffen? Wähle alle passenden Pfade." options={fileChoices} multiple />
@@ -167,23 +172,24 @@ function TaskFields({ mission, order, setOrder }: { mission: number; order: stri
     case 8: return <>
       <div className="form-grid">
         <fieldset className="choices"><legend>Fund im Projektstamm</legend>
-          <TextField id="rootPath" label="Datei im Projektstamm" />
-          <SelectField name="rootType" label="Credential-Typ im Projektstamm" options={credentials} />
-          <CountField id="rootLine" label="Zeile im Projektstamm" />
+          <TextField id="rootPath" label="Dateipfad" />
+          <SelectField name="rootType" label="Credential-Typ" options={credentials} />
+          <CountField id="rootLine" label="Zeilennummer" />
         </fieldset>
         <fieldset className="choices"><legend>Fund in der Sicherung</legend>
-          <TextField id="backupPath" label="Datei in der Sicherung" />
-          <SelectField name="backupType" label="Credential-Typ der Sicherung" options={credentials} />
-          <CountField id="backupLine" label="Zeile der Sicherung" />
+          <TextField id="backupPath" label="Dateipfad" />
+          <SelectField name="backupType" label="Credential-Typ" options={credentials} />
+          <CountField id="backupLine" label="Zeilennummer" />
         </fieldset>
       </div>
       <TextField id="detector" label="Name des lokalen Detectors" />
       <Choices name="verifiedMeaning" title="Was bedeutet Verified: false in diesem Scan?" options={verificationMeanings} />
     </>
     case 9: return <>
-      <div className="form-grid"><TextField id="commit" label="Commit-ID des Funds" placeholder="Mindestens sieben Zeichen" />
-      <TextField id="authorTime" label="Autorzeitpunkt (ISO-Format)" placeholder="JJJJ-MM-TTThh:mm:ssZ" /></div>
-      <div className="form-grid"><TextField id="author" label="Autor (Name)" /><TextField id="committer" label="Committer (Name)" /></div>
+      <TextField id="commit" label="Commit-ID des Funds" placeholder="Mindestens sieben Zeichen" />
+      <div className="form-grid"><TextField id="author" label={commitLabels.author} />
+        <TextField id="committer" label={commitLabels.committer} /></div>
+      <TextField id="authorTime" label={commitLabels.authorTime} placeholder="JJJJ-MM-TTThh:mm:ssZ" />
       <Choices name="attribution" title="Was belegen die Git-Metadaten für die HHN Campus IT?" options={[
         ['author-login', 'Wer das Credential später am Dienst eingesetzt hat.'],
         ['metadata', 'Welche Namen Git als Autor und Committer speichert. Eine tatsächliche Anmeldung am Dienst müsste separat untersucht werden.'],

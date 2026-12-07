@@ -9,4 +9,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Install TruffleHog
+        run: bash install-trufflehog.sh
       # Ergänze den Scan-Schritt hier.

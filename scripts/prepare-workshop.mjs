@@ -139,7 +139,11 @@ try {
     commit(cwd, 'Switch to runtime configuration', 2)
     return exposure
   })
-  publish('hhn-pruefprotokoll.csv', source('extra-verification/pruefprotokoll.csv'))
+  archive('hhn-verification', {
+    'detectors.yml': source('detectors.yml'),
+    'hhn-verification/config/app.env': source('extra-json/project/campus.env'),
+    'hhn-verification/config/registry.conf': source('extra-json/project/backup/alt.conf'),
+  })
   archive('hhn-mensa-scan', { 'detectors.yml': source('detectors.yml'), ...collect(join(exercises, 'extra-filter/project'), 'hhn-mensa/') })
   bundle('hhn-index-hook', (cwd) => {
     cpSync(join(exercises, 'extra-hook/project'), cwd, { recursive: true })
@@ -148,6 +152,7 @@ try {
     git(cwd, ['update-index', '--chmod=+x', '--', 'hooks/pre-commit'])
     git(cwd, ['commit', '--no-verify', '-m', 'Prepare Campus App commit workshop'])
   }, { 'testwert.env': source('extra-hook/testwert.env') })
+  publish('trufflehog-spickzettel.pdf', readFileSync(join(root, 'docs', 'trufflehog-spickzettel.pdf')))
   archive('hhn-campus-it-aufgaben', { 'AUFGABEN.md': readFileSync(join(root, 'docs', 'aufgaben.md')), ...packages })
   console.log('Übungspakete erstellt. Reproduzierbare Nachweise:', { first, ghost, final, attribution })
 } finally {

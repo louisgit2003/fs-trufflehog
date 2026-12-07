@@ -4,7 +4,7 @@ Diese Unterlage ist für die Kursleitung. Grundlage sind die aktuell generierten
 
 ## So liest du die Scannergebnisse
 
-`DetectorName` ist für diese Übungen `CustomRegex`. Der Name des lokal konfigurierten Detectors, `HHNCampusLab`, steht in `ExtraData.name`. Die Übungen deaktivieren die Verification. `Verified: false` bedeutet hier, dass das Muster erkannt und die Gültigkeit des Werts nicht geprüft wurde. Der [Setup-Scan](exercises.md) liefert ein Finding vom Typ API in `check.txt`, Zeile 2. Die eigentliche Risikobewertung setzt Informationen aus der jeweiligen Aufgabe voraus.
+In der Terminalausgabe zeigt `Detector Type` den generischen Typ `CustomRegex`. `Name` nennt den lokalen Detector `HHNCampusLab`. `Found unverified result` zeigt bei deaktivierter Verifikation einen Musterfund mit ungeprüfter Gültigkeit. Der [Setup-Scan](exercises.md) liefert ein Finding vom Typ API in `check.txt`, Zeile 2. Die eigentliche Risikobewertung setzt Informationen aus der jeweiligen Aufgabe voraus.
 
 ## 1. First Contact
 
@@ -13,7 +13,7 @@ Diese Unterlage ist für die Kursleitung. Grundlage sind die aktuell generierten
 - Das gefundene API-Credential steht im Konfigurationsfeld **`api_token`**.
 - Die Bonusantwort ist Zeile **4** in `config/status.yml`. Das Git-Finding verweist auf den Commit `c12cec55bfcaedaa171ac251cce9491a1bd30dfd`.
 
-Klone `hhn-status.bundle` und starte den Git-Scan aus dem geklonten Ordner. Im JSON findest du die Fundstelle unter `SourceMetadata.Data.Git`. Prüfe die Feldbezeichnung im Arbeitsbaum oder mit `git show HEAD:config/status.yml`. Im echten Betrieb wären Gültigkeit und Reichweite des Credentials getrennt zu klären.
+Klone `hhn-status.bundle` und starte den Git-Scan aus dem geklonten Ordner. Der Trefferblock nennt die Datei, Zeile und Commit-ID. Prüfe die Feldbezeichnung im Arbeitsbaum oder mit `git show HEAD:config/status.yml`. Im echten Betrieb wären Gültigkeit und Reichweite des Credentials getrennt zu klären.
 
 ## 2. Hidden Credentials
 
@@ -69,13 +69,18 @@ Im Formular ist die **Installation der geänderten Abhängigkeit mit unerwartete
 
 Übernimm die vollständige [Referenz-YAML](../exercises/mission-06/reference.yml) für die Einreichung. Im Starter fehlt der Scan-Schritt. Die Referenz nutzt Push und Pull Request, `contents: read`, einen Ubuntu-Runner und `persist-credentials: false` beim Checkout.
 
-Der Container bindet den Arbeitsbaum lesend als `/work` ein. `--network none` gilt für den laufenden Scan. `scan-exclude.txt` schließt `.git` aus. Für historische Exposition ist ein eigener Git-Scan erforderlich. `--fail` macht Findings zum Pipeline-Fehler. `--fail-on-scan-errors` meldet Fehler des Scans ebenfalls als fehlgeschlagen.
+`install-trufflehog.sh` lädt auf dem Ubuntu-Runner das Release-Archiv v3.99.8, prüft die festgelegte SHA-256-Summe und stellt die Binary auf dem Pfad für nachfolgende Schritte bereit. Der Scan läuft direkt über `trufflehog filesystem`. `scan-exclude.txt` schließt `.git` aus. Für historische Exposition ist ein eigener Git-Scan erforderlich. `--fail` macht Findings zum Pipeline-Fehler. `--fail-on-scan-errors` meldet Fehler des Scans ebenfalls als fehlgeschlagen.
 
 Führe die Gegenprobe im entpackten Projektordner durch.
 
-1. Führe `node validate.mjs` mit TruffleHog auf dem PATH aus. TruffleHog meldet `sample/release.env`, Zeile 2, Credential-Typ Registry, und beendet den Scan mit **183**. Das Prüfskript behandelt dieses beobachtete Ergebnis als bestandenen Test.
-2. Entferne in deiner Übungskopie den Testwert aus `sample/release.env`. Lasse die übrigen Dateien stehen.
-3. Führe `node validate.mjs --clean` aus. Derselbe Scan über den Arbeitsbaum liefert **0**.
+```sh
+trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt --no-verification --results=unverified --no-update --fail-on-scan-errors --fail .
+printf 'Exitcode: %s\n' "$?"
+```
+
+1. Mit dem Testwert meldet TruffleHog `sample/release.env`, Zeile 2, Credential-Typ Registry, und beendet den Scan mit **183**.
+2. Ersetze in der Übungskopie den Testwert aus `sample/release.env` durch einen Platzhalter. Lasse die übrigen Dateien stehen.
+3. Wiederhole die beiden Befehle. Derselbe Scan über den Arbeitsbaum liefert **0**.
 
 Die Webanwendung bewertet die Struktur und den Scan-Befehl. Das lokale Prüfskript überprüft die realen Exitcodes. Ein Lauf auf GitHub Actions wird durch einen Push oder Pull Request im eigenen Übungsrepository ausgelöst.
 
@@ -116,13 +121,15 @@ Beide Findings weisen `HHNCampusLab` als lokalen Detector aus. `DetectorName: Cu
 
 ## 9. Wer steht im Commit?
 
-Der Git-Scan findet `config/archive.env` im Commit `41ec99ab5282e17bb6695368f614be29a7438c08`. Die ersten sieben Zeichen `41ec99a` genügen im Formular. `git show --no-patch --format="%an | %aI | %cn | %cI" 41ec99a` ergibt:
+Der Git-Scan findet `config/archive.env` im Commit `41ec99ab5282e17bb6695368f614be29a7438c08`. Die ersten sieben Zeichen `41ec99a` genügen im Formular. Der Git-Befehl aus der Aufgabe gibt für diesen Commit die drei Werte passend zum Formular aus.
 
 ```text
-Lea Beispiel | 2026-01-12T08:45:00Z | HHN Campus IT Training | 2026-01-12T09:00:00Z
+Autor (Name): Lea Beispiel
+Committer (Name): HHN Campus IT Training
+Autorzeitpunkt (ISO-Format): 2026-01-12T08:45:00Z
 ```
 
-Das Git-Objekt enthält getrennte Autoren- und Committerangaben. Ein tatsächlicher Zugriff am Dienst müsste über Auditdaten untersucht werden. Die sofortige Eindämmung eines vergleichbaren echten Fundes beginnt mit Widerruf und Rotation des exponierten Credentials.
+Der Autorzeitpunkt wird mit `Z` oder mit `+00:00` akzeptiert. Das Git-Objekt enthält getrennte Autoren- und Committerangaben. Ein tatsächlicher Zugriff am Dienst müsste über Auditdaten untersucht werden. Die sofortige Eindämmung eines vergleichbaren echten Fundes beginnt mit Widerruf und Rotation des exponierten Credentials.
 
 ## 10. Verification richtig lesen
 

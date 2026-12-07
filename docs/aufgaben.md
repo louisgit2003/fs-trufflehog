@@ -4,15 +4,15 @@ Ihr übernehmt im Rollenspiel die Incident Response der HHN Campus IT. Das Campu
 
 ## Vorbereitung
 
-Installiert Git und [TruffleHog v3.99.8](https://github.com/trufflesecurity/trufflehog/releases/tag/v3.99.8). Für Mission 6 und die Pre-Commit-Vertiefung benötigt ihr zusätzlich Node.js. Entpackt `setup.zip`. Öffnet ein Terminal in diesem Ordner und führt den Test aus.
+Verwendet Git und [TruffleHog v3.99.8](https://github.com/trufflesecurity/trufflehog/releases/tag/v3.99.8) im macOS-Terminal oder in WSL. Unter Windows startet ihr `wsl` in PowerShell und führt ab dann alle Befehle in der Linux-Shell aus. Legt die entpackten Übungsdateien unter `~` in WSL ab, damit Git auch die Dateirechte des Hooks anwenden kann. Entpackt `setup.zip`, wechselt in den Ordner mit `check.txt` und führt den Test aus.
 
 ```sh
 git --version
 trufflehog --version
-trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json check.txt
+trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update check.txt
 ```
 
-Prüft, ob ihr ein JSON-Finding für `check.txt` seht. In euren Antworten genügen Metadaten wie Pfad, Zeile, Commit und Credential-Typ.
+Prüft, ob ihr für `check.txt` einen Treffer mit `Found unverified result` seht. In euren Antworten genügen Metadaten wie Pfad, Zeile, Commit und Credential-Typ.
 
 ## 1. First Contact · 10 Minuten
 
@@ -21,7 +21,7 @@ Die HHN Campus IT prüft den Statusdienst des Campusportals. Entpackt `hhn-statu
 ```sh
 git clone hhn-status.bundle hhn-status
 cd hhn-status
-trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors file://.
+trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors file://.
 ```
 
 Gebt den Namen des lokalen Detectors, den Verification-Status und den Credential-Typ an. Als Bonus dokumentiert ihr die Zeilennummer.
@@ -31,7 +31,7 @@ Gebt den Namen des lokalen Detectors, den Verification-Status und den Credential
 Die HHN Campus IT hat euch eine Kopie des Campusportals übergeben. Entpackt `hhn-webapp.zip` in einen eigenen Ordner. Scannt den Quellcode aus dem entpackten Paketordner.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors hhn-webapp
+trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors hhn-webapp
 ```
 
 Listet alle betroffenen Dateien und den lokalen Detector auf. Erläutert, welche zusätzlichen Informationen ihr für eine belastbare Risikobewertung benötigt.
@@ -43,8 +43,8 @@ Entpackt `hhn-connector.zip` und vergleicht den Arbeitsstand des Campus-Connecto
 ```sh
 git clone hhn-connector.bundle hhn-connector
 cd hhn-connector
-trufflehog filesystem --config=../detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors config src
-trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors file://.
+trufflehog filesystem --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors config src
+trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors file://.
 ```
 
 Gebt den betroffenen Pfad und die ersten sieben Zeichen der Commit-ID (oder den ganzen Hash) an. Erklärt den Unterschied zwischen beiden Ergebnissen.
@@ -59,11 +59,11 @@ Untersucht den Build-Runner des Campusportals. Ordnet die sechs Ereignisse aus `
 
 ## 6. Secure the Pipeline · 15 Minuten
 
-Sichert die Release-Pipeline des Campusportals. Entpackt `hhn-pipeline.zip`. Ergänzt in `hhn-pipeline/.github/workflows/scan.yml` einen Schritt nach dem Checkout. Behaltet Push und Pull Request als Trigger sowie `contents: read` bei. Konfiguriert den Checkout so, dass er keine Zugangsdaten für spätere Workflow-Schritte speichert.
+Sichert die Release-Pipeline des Campusportals. Entpackt `hhn-pipeline.zip`. Ergänzt in `hhn-pipeline/.github/workflows/scan.yml` einen `run`-Schritt nach der vorbereiteten Installation. Behaltet Push und Pull Request, `contents: read` und den Checkout mit `persist-credentials: false` bei. Der Installationsschritt stellt TruffleHog v3.99.8 auf dem Ubuntu-Runner bereit. Lokal verwendet ihr eure vorhandene Installation.
 
-Verwendet `trufflesecurity/trufflehog:3.99.8` mit Dateisystemscan. Bindet das vorliegende Repository lesend unter `/work` ein, deaktiviert den Netzwerkzugriff für den Scan und verwendet die mitgelieferten Dateien `detectors.yml` und `scan-exclude.txt`. Scannt den ganzen Arbeitsbaum. Ein Finding oder ein Scanfehler soll den Job fehlschlagen lassen. Nutzt `trufflehog filesystem --help`, um die Optionen auszuwählen.
+Prüft den ganzen Arbeitsbaum (`.`) mit einem nativen `trufflehog filesystem`-Scan. Verwendet die mitgelieferten Dateien `detectors.yml` und `scan-exclude.txt`. Lasst Verification und Update-Prüfung aus und gebt `unverified`-Findings aus. Findings und Scanfehler sollen den Job fehlschlagen lassen. Nutzt `trufflehog filesystem --help`, um die passenden Optionen zu finden.
 
-Führt im Projektordner `node validate.mjs` aus. Entfernt für den zweiten Test das synthetische Test-Credential aus der Stichprobe und prüft mit `node validate.mjs --clean`. Gebt die vollständige YAML-Datei und beide Testergebnisse ab.
+Führt euren Scan-Befehl direkt im Projektordner `hhn-pipeline` aus. Lest den Exitcode unmittelbar danach mit `printf 'Exitcode: %s\n' "$?"` aus. Ersetzt für den zweiten Test den synthetischen Testwert in `sample/release.env` durch einen Platzhalter und wiederholt Scan und Exitcode-Abfrage. Gebt die vollständige YAML-Datei und beide Testergebnisse ab. Die Prüfung in der Webanwendung wertet die YAML-Struktur aus.
 
 ## 7. The HHN Campus Incident · 25 Minuten
 
@@ -72,8 +72,8 @@ Entpackt `hhn-release.zip`. Prüft den Release-Dienst des Campusportals in beide
 ```sh
 git clone hhn-release.bundle hhn-release
 cd hhn-release
-trufflehog filesystem --config=../detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors config src incident .github README.md
-trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors file://.
+trufflehog filesystem --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors config src incident .github README.md
+trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors file://.
 ```
 
 Lest `incident/iam-inventory.txt`, `incident/timeline.log` und die vorliegende Release-Pipeline. Schreibt einen kurzen Incident Report mit diesen Feldern:
@@ -92,7 +92,7 @@ Haltet fest, welche Aussage zum möglichen Deployment-Versuch die vorliegenden D
 Die Campus IT hat euch die Campus-App inklusive einer alten Sicherung übergeben. Entpackt `hhn-json-belege.zip` und startet aus dem Paketordner.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors hhn-campus-app
+trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --json hhn-campus-app
 ```
 
 Gleicht den Fund im Projektstamm und den Fund in der Sicherung ab. Erstellt für beide eine Zeile mit relativem Dateipfad, Zeilennummer und Credential-Typ. Notiert zusätzlich den lokalen Detector-Namen und was `Verified: false` in diesem Scan bedeutet. Die künstlichen Credential-Werte gehören nicht in eure Antwort.
@@ -104,30 +104,37 @@ Untersucht den historischen Deploy-Fund der Campus-App aus `hhn-commit-spur.zip`
 ```sh
 git clone hhn-commit-spur.bundle hhn-commit-spur
 cd hhn-commit-spur
-trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors file://.
-git show --no-patch --format="%an | %aI | %cn | %cI" FUND-COMMIT
+trufflehog git --config=../detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors file://.
+git show --no-patch --format="Autor (Name): %an%nCommitter (Name): %cn%nAutorzeitpunkt (ISO-Format): %aI" FUND-COMMIT
 ```
 
-Ersetzt `FUND-COMMIT` durch die Commit-ID des Findings. Meldet die Commit-ID, den Autor, den Committer und den Autorzeitpunkt im ISO-Format. Was belegen die Metadaten zur Person, die das Credential an einem Dienst eingesetzt haben könnte? Welche Sofortmaßnahme sollte die Campus IT bei einem vergleichbaren echten Fund ergreifen?
+Ersetzt `FUND-COMMIT` durch die Commit-ID des Findings. Meldet die Commit-ID und übertragt die drei beschrifteten Werte in die entsprechenden Felder. Was belegen die Metadaten zur Person, die das Credential an einem Dienst eingesetzt haben könnte? Welche Sofortmaßnahme sollte die Campus IT bei einem vergleichbaren echten Fund ergreifen?
 
 ## 10. Verification richtig lesen · 8 Minuten
 
-Die Campus IT hat zusätzlich ein **simuliertes** Prüfprotokoll bereitgestellt. Verwendet für beide lokalen Scans das Paket aus Vertiefung 8.
+Entpackt `hhn-verification.zip` und führt beide Befehle im Paketordner aus. Beide Scans überspringen die Verifikation.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors hhn-campus-app
-trufflehog filesystem --config=detectors.yml --no-verification --results=verified --no-update --json --fail-on-scan-errors hhn-campus-app
+trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors hhn-verification
+trufflehog filesystem --config=detectors.yml --no-verification --results=verified --no-update --fail-on-scan-errors hhn-verification
 ```
 
-Zählt die JSON-Findings pro Filter. Erklärt, welche Aussage beide Ausgaben über die Gültigkeit der Werte zulassen. Öffnet getrennt davon `hhn-pruefprotokoll.csv` und identifiziert den Fall, bei dem ein begonnener Verifikationsversuch technisch offen blieb.
+Zählt die Trefferblöcke pro Filter. Erklärt, welche Aussage beide Ausgaben über die Gültigkeit der Werte zulassen. Identifiziert anschließend im simulierten Prüfprotokoll den begonnenen Versuch, der technisch offen blieb.
+
+| Fall | Prüfung | Simuliertes Ergebnis |
+| --- | --- | --- |
+| V-21 | Prüfung ausgeführt | Gültigkeit vom Dienst bestätigt |
+| V-22 | Prüfung ausgeführt | Dienst hat ein abgelaufenes Credential gemeldet |
+| V-23 | Prüfung versucht | Zeitüberschreitung beim Dienst |
+| V-24 | Prüfung übersprungen | Nur Mustererkennung im lokalen Scan |
 
 ## 11. Testpfade gezielt filtern · 12 Minuten
 
 Die HHN Campus IT prüft das fiktive Mensa-Guthaben-Modul. Entpackt `hhn-mensa-scan.zip`. Führt zuerst den Vollscan aus. Erstellt dann im Paketordner `scan-exclude.txt` und tragt ein reguläres Ausdrucksmuster für den Ordner `tests` einschließlich seiner Unterordner ein. `integration/tests-artifacts` soll im Scan bleiben.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors hhn-mensa
-trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --json --fail-on-scan-errors --exclude-paths=scan-exclude.txt hhn-mensa
+trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors hhn-mensa
+trufflehog filesystem --config=detectors.yml --no-verification --results=unverified --no-update --fail-on-scan-errors --exclude-paths=scan-exclude.txt hhn-mensa
 ```
 
 Meldet beide Trefferzahlen und die verbleibenden Pfade relativ zu `hhn-mensa`. Erläutert, was der Ausschluss für die Bewertung der Test-Fixtures bedeutet.
@@ -141,7 +148,9 @@ git clone hhn-index-hook.bundle hhn-index-hook
 cd hhn-index-hook
 git config user.name "HHN Übung"
 git config user.email "workshop@campus-it.hhn.example"
+git config commit.gpgSign false
 git config core.hooksPath hooks
+chmod +x hooks/pre-commit
 cp ../testwert.env probe.env
 git add probe.env
 git commit -m "Testprobe im Index"
