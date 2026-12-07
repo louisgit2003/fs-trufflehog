@@ -12,4 +12,4 @@ jobs:
       - name: Install TruffleHog
         run: bash install-trufflehog.sh
       - name: Scan workshop source
-        run: trufflehog filesystem --config=detectors.yml --no-update --exclude-paths=scan-exclude.txt --fail .
+        run: trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt --fail .

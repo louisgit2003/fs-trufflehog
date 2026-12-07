@@ -152,14 +152,14 @@ export function Setup() {
         <Button variant="outline" asChild><a href="/downloads/hhn-campus-it-aufgaben.zip" download>Alle Aufgaben herunterladen</a></Button>
         <Button variant="outline" asChild><a href="/downloads/trufflehog-spickzettel.pdf" download>Spickzettel als PDF</a></Button>
       </div>
-      <Command>trufflehog filesystem --config=detectors.yml --no-update check.txt</Command>
+      <Command>trufflehog filesystem --config=detectors.yml check.txt</Command>
       <p>So ist jeder Scan im Workshop aufgebaut:</p>
       <ul>
         <li><code>filesystem</code> ist der Modus: Dateien und Ordner scannen. Später kommt <code>git</code> für die Git-Historie dazu.</li>
         <li><code>--config=detectors.yml</code> lädt die Erkennungsregeln für die Übungsdaten.</li>
-        <li><code>--no-update</code> verhindert, dass sich TruffleHog während des Workshops selbst auf eine neuere Version aktualisiert. Diese Option steht in jedem Befehl.</li>
         <li><code>check.txt</code> ist das Ziel: die Datei oder der Ordner, der gescannt wird. Das Ziel steht immer am Ende.</li>
       </ul>
+      <p>Beim ersten Scan prüft TruffleHog, ob es eine neuere Version gibt, und aktualisiert sich gegebenenfalls selbst. Das kann einen Moment dauern. Danach starten die Scans sofort.</p>
       <p>Jeder Treffer beginnt mit <code>Found unverified result</code>. Darunter stehen <code>Name</code> (der Detector), <code>File</code> (die Datei) und <code>Line</code> (die Zeile). <code>unverified</code> heißt: Das Muster wurde erkannt, ob der Wert gültig ist, wurde nicht geprüft.</p>
       <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => {
         setConfirmed(event.target.checked)

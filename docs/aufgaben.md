@@ -11,7 +11,7 @@ Verwendet Git und [TruffleHog v3.99.8](https://github.com/trufflesecurity/truffl
 ```sh
 git --version
 trufflehog --version
-trufflehog filesystem --config=detectors.yml --no-update check.txt
+trufflehog filesystem --config=detectors.yml check.txt
 ```
 
 So ist jeder Scan aufgebaut:
@@ -20,8 +20,9 @@ So ist jeder Scan aufgebaut:
 | --- | --- |
 | `filesystem` | Modus: Dateien und Ordner scannen. Später kommt `git` für die Git-Historie dazu. |
 | `--config=detectors.yml` | Lädt die Erkennungsregeln für die Übungsdaten. |
-| `--no-update` | Verhindert, dass sich TruffleHog während des Workshops selbst aktualisiert. Steht in jedem Befehl. |
 | `check.txt` | Ziel: Datei oder Ordner, der gescannt wird. Steht immer am Ende. |
+
+Beim ersten Scan aktualisiert sich TruffleHog gegebenenfalls selbst auf die neueste Version. Das kann einen Moment dauern und passiert nur einmal.
 
 Jeder Treffer beginnt mit `Found unverified result`. Darunter stehen `Name` (der Detector), `File` (die Datei) und `Line` (die Zeile). Prüft, ob ihr für `check.txt` genau einen Treffer seht.
 
@@ -32,7 +33,7 @@ Die HHN Campus IT prüft den Statusdienst des Campusportals. Entpackt `hhn-statu
 ```sh
 git clone hhn-status.bundle hhn-status
 cd hhn-status
-trufflehog git --config=../detectors.yml --no-update file://.
+trufflehog git --config=../detectors.yml file://.
 ```
 
 **Antwort:** Name des Detectors und betroffene Datei. Bonus: die Zeilennummer.
@@ -42,7 +43,7 @@ trufflehog git --config=../detectors.yml --no-update file://.
 Entpackt `hhn-webapp.zip`. Öffnet das Terminal im entpackten Ordner, in dem `detectors.yml` liegt, und scannt den ganzen Ordner `hhn-webapp`. Ergänzt das Ziel.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-update ________
+trufflehog filesystem --config=detectors.yml ________
 ```
 
 **Antwort:** alle Dateien mit Treffern.
@@ -54,8 +55,8 @@ Im Campus-Connector wurde ein Deploy-Credential gelöscht. Entpackt `hhn-connect
 ```sh
 git clone hhn-connector.bundle hhn-connector
 cd hhn-connector
-trufflehog __________ --config=../detectors.yml --no-update config src
-trufflehog ___ --config=../detectors.yml --no-update _______
+trufflehog __________ --config=../detectors.yml config src
+trufflehog ___ --config=../detectors.yml _______
 ```
 
 **Antwort:** betroffene Datei und die ersten sieben Zeichen der Commit-ID.
@@ -65,7 +66,7 @@ trufflehog ___ --config=../detectors.yml --no-update _______
 Die Mensakarten-App nutzt ein neues Token-Format: `hhn_mensa_` gefolgt von 20 Hex-Zeichen (0–9, a–f). Entpackt `hhn-mensakarte.zip` und scannt den Ordner.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-update hhn-mensakarte
+trufflehog filesystem --config=detectors.yml hhn-mensakarte
 ```
 
 Der Scan findet nichts, weil `detectors.yml` das Format nicht kennt. Öffnet `detectors.yml` in einem Editor und ergänzt unter dem vorhandenen Eintrag einen zweiten Detector mit gleicher Einrückung. Füllt die Lücken und scannt erneut.
@@ -86,7 +87,7 @@ Der Scan findet nichts, weil `detectors.yml` das Format nicht kennt. Öffnet `de
 In der Stundenplan-App stehen Beispielwerte in der Doku, Dummywerte in Tests und echte Tokens im gleichen Format. Entpackt `hhn-stundenplan.zip` und scannt den Ordner.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-update hhn-stundenplan
+trufflehog filesystem --config=detectors.yml hhn-stundenplan
 ```
 
 Sieht euch jede gemeldete Zeile in der Datei an. Hängt an harmlose Zeilen den Kommentar `trufflehog:ignore` an. In Python schreibt ihr `# trufflehog:ignore`, in Markdown `<!-- trufflehog:ignore -->`. Scannt erneut, bis nur noch echte Funde übrig sind.
@@ -100,7 +101,7 @@ Entpackt `hhn-pipeline.zip` und wechselt in den Ordner `hhn-pipeline`. Der Scan 
 ```sh
 cd hhn-pipeline
 trufflehog filesystem --help
-trufflehog filesystem --config=detectors.yml --no-update _____________________________ ______ .
+trufflehog filesystem --config=detectors.yml _____________________________ ______ .
 printf 'Exitcode: %s\n' "$?"
 ```
 
@@ -149,7 +150,7 @@ git show --no-patch _______
 Neue Optionen: `--no-verification` schaltet die Prüfung ab, ob ein gefundener Wert gültig ist. `--results` legt fest, welche Treffer angezeigt werden. Entpackt `hhn-verification.zip` und führt den Befehl zweimal aus: einmal mit `unverified`, einmal mit `verified` in der Lücke.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-update --no-verification --results=__________ hhn-verification
+trufflehog filesystem --config=detectors.yml --no-verification --results=__________ hhn-verification
 ```
 
 Zählt die Treffer pro Scan. Welcher begonnene Prüfversuch blieb im simulierten Prüfprotokoll technisch offen?
@@ -166,8 +167,8 @@ Zählt die Treffer pro Scan. Welcher begonnene Prüfversuch blieb im simulierten
 Entpackt `hhn-mensa-scan.zip` und führt den Vollscan aus. Legt dann im Paketordner die Datei `scan-exclude.txt` an und schreibt einen regulären Ausdruck hinein, der den Ordner `tests` mit Unterordnern ausschließt. `integration/tests-artifacts` soll im Scan bleiben.
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-update hhn-mensa
-trufflehog filesystem --config=detectors.yml --no-update --exclude-paths=scan-exclude.txt hhn-mensa
+trufflehog filesystem --config=detectors.yml hhn-mensa
+trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt hhn-mensa
 ```
 
 **Antwort:** Trefferzahl beim Vollscan und die Pfade, die mit Filter übrig bleiben.

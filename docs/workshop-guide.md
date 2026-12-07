@@ -4,7 +4,7 @@
 ## Vor dem Termin
 
 - Richte Supabase und Vercel ein. Verwende ein Admin-Konto und teste den Beitritt mit einem frischen Browserprofil.
-- Führe `npm run fixtures:prepare` und `npm run fixtures:verify` mit TruffleHog v3.99.8 aus. Teste Git, TruffleHog und den Setup-Scan im macOS-Terminal und in WSL. Halte den [Spickzettel](trufflehog-spickzettel.pdf) für Teilnehmende und Kursleitung bereit.
+- Führe kurz vor dem Termin `npm run fixtures:prepare` und `npm run fixtures:verify` mit der aktuellen TruffleHog-Version aus. TruffleHog aktualisiert sich bei den Teilnehmenden beim ersten Scan selbst, deshalb muss die neueste Version zu den Übungen passen. Teste Git, TruffleHog und den Setup-Scan im macOS-Terminal und in WSL. Halte den [Spickzettel](trufflehog-spickzettel.pdf) für Teilnehmende und Kursleitung bereit.
 - Plane eine Session für ca. 25 Studierende. Die Login-Limits des Projekts müssen eine Gruppe hinter derselben Hochschul-IP zulassen.
 - Lege die Session an und halte den Join-Code bereit. Verwende 120 Minuten bei laufender Uhr während der Pause oder 110 Minuten, wenn du den Timer in der Pause anhältst.
 - Halte die [Musterlösungen](solutions.md) griffbereit. Für die Bearbeitung ohne Website verteilst du das [Aufgabenpaket](exercises.md#aufgabenpaket-für-studierende) über die Lernplattform. Für eine interaktive Session erhalten die Teilnehmenden Berechtigung für das private Deployment und den Join-Code.

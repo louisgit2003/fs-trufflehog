@@ -13,14 +13,14 @@ export const missionResources: Record<number, Resource> = {
     downloads: [{ file: 'hhn-status.zip', label: 'Statusprojekt herunterladen' }],
     commands: [
       { label: 'Repository klonen', value: 'git clone hhn-status.bundle hhn-status\ncd hhn-status' },
-      { label: 'Git-Scan', value: 'trufflehog git --config=../detectors.yml --no-update file://.' },
+      { label: 'Git-Scan', value: 'trufflehog git --config=../detectors.yml file://.' },
     ],
   },
   2: {
     briefing: 'Der Quellcode des Campusportals liegt als Ordner vor. Scanne den ganzen Ordner und finde alle Dateien mit Treffern.',
     directions: 'Entpacke das ZIP und öffne ein Terminal im entpackten Ordner, in dem detectors.yml liegt. Ergänze im Befehl das Ziel: den Ordner, der gescannt werden soll.',
     downloads: [{ file: 'hhn-webapp.zip', label: 'Webapp-Quellcode herunterladen' }],
-    commands: [{ label: 'Filesystem-Scan (Lücke ergänzen)', value: 'trufflehog filesystem --config=detectors.yml --no-update ________' }],
+    commands: [{ label: 'Filesystem-Scan (Lücke ergänzen)', value: 'trufflehog filesystem --config=detectors.yml ________' }],
   },
   3: {
     briefing: 'Im Campus-Connector wurde ein Deploy-Credential gelöscht. Prüfe, ob es trotzdem noch auffindbar ist, und finde den Commit, der es hinzugefügt hat.',
@@ -28,8 +28,8 @@ export const missionResources: Record<number, Resource> = {
     downloads: [{ file: 'hhn-connector.zip', label: 'Connector mit Git-Historie herunterladen' }],
     commands: [
       { label: 'Repository klonen', value: 'git clone hhn-connector.bundle hhn-connector\ncd hhn-connector' },
-      { label: 'Aktuellen Stand scannen (Lücke ergänzen)', value: 'trufflehog __________ --config=../detectors.yml --no-update config src' },
-      { label: 'Git-Historie scannen (Lücken ergänzen)', value: 'trufflehog ___ --config=../detectors.yml --no-update _______' },
+      { label: 'Aktuellen Stand scannen (Lücke ergänzen)', value: 'trufflehog __________ --config=../detectors.yml config src' },
+      { label: 'Git-Historie scannen (Lücken ergänzen)', value: 'trufflehog ___ --config=../detectors.yml _______' },
     ],
   },
   4: {
@@ -37,7 +37,7 @@ export const missionResources: Record<number, Resource> = {
     directions: 'Entpacke das ZIP und scanne den Ordner hhn-mensakarte. Öffne danach detectors.yml in einem Editor und ergänze unter dem vorhandenen Eintrag einen zweiten Detector. Achte auf die gleiche Einrückung. Scanne danach erneut.',
     downloads: [{ file: 'hhn-mensakarte.zip', label: 'Mensakarten-App herunterladen' }],
     commands: [
-      { label: 'Scan', value: 'trufflehog filesystem --config=detectors.yml --no-update hhn-mensakarte' },
+      { label: 'Scan', value: 'trufflehog filesystem --config=detectors.yml hhn-mensakarte' },
       { label: 'In detectors.yml ergänzen (Lücken füllen)', value: "  - name: HHNMensaKarte\n    keywords: [__________]\n    regex:\n      token: '____________________'" },
     ],
   },
@@ -45,7 +45,7 @@ export const missionResources: Record<number, Resource> = {
     briefing: 'In der Stundenplan-App stehen Beispielwerte in der Doku, Dummywerte in Tests und echte Tokens im gleichen Format. Der Scan meldet alles. Markiere die harmlosen Treffer, damit nur die echten Funde übrig bleiben.',
     directions: 'Entpacke das ZIP und scanne den Ordner hhn-stundenplan. Sieh dir jede gemeldete Zeile in der Datei an. Hänge an harmlose Zeilen den Kommentar trufflehog:ignore an und scanne erneut. In Python schreibst du # trufflehog:ignore, in Markdown <!-- trufflehog:ignore -->.',
     downloads: [{ file: 'hhn-stundenplan.zip', label: 'Stundenplan-App herunterladen' }],
-    commands: [{ label: 'Scan', value: 'trufflehog filesystem --config=detectors.yml --no-update hhn-stundenplan' }],
+    commands: [{ label: 'Scan', value: 'trufflehog filesystem --config=detectors.yml hhn-stundenplan' }],
   },
   6: {
     briefing: 'Sichere die Release-Pipeline des Campusportals. Der Scan soll den ganzen Projektordner prüfen, den Ordner .git über scan-exclude.txt auslassen und den Job bei einem Finding fehlschlagen lassen.',
@@ -54,7 +54,7 @@ export const missionResources: Record<number, Resource> = {
     commands: [
       { label: 'In den Projektordner wechseln', value: 'cd hhn-pipeline' },
       { label: 'Optionen nachschlagen', value: 'trufflehog filesystem --help' },
-      { label: 'Scan-Befehl (Lücken ergänzen)', value: 'trufflehog filesystem --config=detectors.yml --no-update _____________________________ ______ .' },
+      { label: 'Scan-Befehl (Lücken ergänzen)', value: 'trufflehog filesystem --config=detectors.yml _____________________________ ______ .' },
       { label: 'Exitcode direkt nach dem Scan ausgeben', value: 'printf "Exitcode: %s\\n" "$?"' },
     ],
   },
@@ -82,15 +82,15 @@ export const missionResources: Record<number, Resource> = {
     briefing: 'Neue Optionen: --no-verification schaltet die Prüfung ab, ob ein gefundener Wert gültig ist. --results legt fest, welche Treffer angezeigt werden. Vergleiche zwei Scans und lies danach das simulierte Prüfprotokoll.',
     directions: 'Entpacke das ZIP und führe den Befehl zweimal aus: einmal mit unverified und einmal mit verified in der Lücke. Zähle jeweils die Blöcke mit Found.',
     downloads: [{ file: 'hhn-verification.zip', label: 'Verification-Übungspaket' }],
-    commands: [{ label: 'Scan (Lücke zweimal unterschiedlich füllen)', value: 'trufflehog filesystem --config=detectors.yml --no-update --no-verification --results=__________ hhn-verification' }],
+    commands: [{ label: 'Scan (Lücke zweimal unterschiedlich füllen)', value: 'trufflehog filesystem --config=detectors.yml --no-verification --results=__________ hhn-verification' }],
   },
   11: {
     briefing: 'Im fiktiven Mensa-Guthaben-Modul sollen Testdaten im Ordner tests nicht mehr gemeldet werden. Der Ordner integration/tests-artifacts gehört aber weiter zum Scan.',
     directions: 'Entpacke das ZIP. Führe zuerst den Vollscan aus. Lege dann im Paketordner die Textdatei scan-exclude.txt an und schreibe einen regulären Ausdruck für den Ordner tests hinein. Führe danach den Scan mit Ausschlussdatei aus.',
     downloads: [{ file: 'hhn-mensa-scan.zip', label: 'Quellcode des Mensa-Guthaben-Moduls' }],
     commands: [
-      { label: 'Vollscan', value: 'trufflehog filesystem --config=detectors.yml --no-update hhn-mensa' },
-      { label: 'Scan mit Ausschlussdatei', value: 'trufflehog filesystem --config=detectors.yml --no-update --exclude-paths=scan-exclude.txt hhn-mensa' },
+      { label: 'Vollscan', value: 'trufflehog filesystem --config=detectors.yml hhn-mensa' },
+      { label: 'Scan mit Ausschlussdatei', value: 'trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt hhn-mensa' },
     ],
   },
   12: {

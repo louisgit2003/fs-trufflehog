@@ -13,7 +13,8 @@ const input = process.argv[2] || process.env.TRUFFLEHOG_BIN || 'trufflehog'
 const binary = /[\\/]/.test(input) ? resolve(input) : input
 const parent = resolve(tmpdir())
 const temporary = mkdtempSync(join(parent, 'hhn-verify-'))
-// Teilnehmende verwenden die kurzen Befehle ohne --json. JSON dient hier nur der maschinellen Auswertung.
+// Teilnehmende verwenden die kurzen Befehle ohne --json und --no-update. Hier dienen JSON der maschinellen
+// Auswertung und --no-update dazu, dass die geprüfte Binary sich während der Prüfung nicht selbst ersetzt.
 const scanFlags = ['--no-update', '--json']
 
 function call(program, args, cwd, exitCode = 0) {
@@ -57,7 +58,7 @@ function scan(cwd, source, config, paths, expected, extra = [], exitCode = 0, de
 }
 
 try {
-  assert.match(call(binary, ['--no-update', '--version'], root), /\b3\.99\.8\b/)
+  const version = call(binary, ['--no-update', '--version'], root).trim() || 'unbekannt'
   const handout = unzipSync(readFileSync(join(root, 'public/downloads/hhn-campus-it-aufgaben.zip')))
   const exerciseFiles = [
     'setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'hhn-mensakarte.zip', 'hhn-stundenplan.zip',
@@ -110,7 +111,8 @@ try {
   const pipeline = join(unpack('hhn-pipeline'), 'hhn-pipeline')
   const pipelineFlags = ['--exclude-paths=scan-exclude.txt', '--fail']
   const workflow = parse(readFileSync(join(root, 'exercises/mission-06/reference.yml'), 'utf8'))
-  const [runnerCommand, ...runnerArgs] = workflow.jobs['secret-scan'].steps.at(-1).run.split(' ')
+  const [runnerCommand, runnerMode, ...runnerArgs] = workflow.jobs['secret-scan'].steps.at(-1).run.split(' ')
+  runnerArgs.unshift(runnerMode, '--no-update')
   assert.equal(runnerCommand, 'trufflehog')
   scan(pipeline, 'filesystem', 'detectors.yml', ['.'], [['sample/release.env', 'registry', 2]], pipelineFlags, 183)
   call(binary, runnerArgs, pipeline, 183)
@@ -184,7 +186,7 @@ try {
   call('git', ['add', 'probe.env'], hook)
   attempt(0)
   assert.equal(call('git', ['show', 'HEAD:probe.env'], hook).trim(), clean)
-  console.log('TruffleHog v3.99.8: Pflichtmissionen und Vertiefungen mit reproduzierbaren Scans und Git-Commits geprüft.')
+  console.log(version + ': Pflichtmissionen und Vertiefungen mit reproduzierbaren Scans und Git-Commits geprüft.')
 } finally {
   if (dirname(resolve(temporary)) === parent && basename(temporary).startsWith('hhn-verify-')) {
     rmSync(temporary, { recursive: true, force: true })

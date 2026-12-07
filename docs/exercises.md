@@ -31,11 +31,11 @@ In der Webanwendung schaltet sich jede Vertiefung nach ihrer zugehörigen Pflich
 
 Die Vertiefungen greifen die zusätzlichen Untersuchungs- und Präventionsaufgaben aus dem Branch `louis` auf. Filesystem-Suche, gelöschte Git-Secrets, CI und Abschlussbericht sind bereits als Pflichtmissionen abgedeckt. Für Verification verwendet der Workshop einen reproduzierbaren lokalen Scan und ein simuliertes Prüfprotokoll. Alle Übungsdaten sind eigene synthetische Campus-IT-Fixtures. [Aufgaben im Branch louis](https://github.com/INFECTEDGG/fs-entwicklung-trufflehog/tree/louis)
 
-## TruffleHog v3.99.8
+## TruffleHog
 
 `detectors.yml` enthält den Custom Detector `HHNCampusLab`. Er erkennt synthetische Labormuster mit den Typen `api`, `deploy` und `registry`. In Mission 4 ergänzen die Teilnehmenden einen eigenen Detector `HHNMensaKarte`.
 
-Alle Befehle folgen dem Grundbefehl `trufflehog <modus> --config=detectors.yml --no-update <ziel>`. Ohne `--no-update` aktualisiert sich die Release-Binary beim Start selbst auf die neueste Version. Weitere Optionen kommen nur dort dazu, wo sie Thema sind: `--fail` und `--exclude-paths` in Mission 6 und Vertiefung 11, `--no-verification` und `--results` in Vertiefung 10. Die Standardausgabe zeigt einen lesbaren Block pro Treffer. JSON-Ausgabe wird im Workshop nicht verwendet.
+Alle Befehle folgen dem Grundbefehl `trufflehog <modus> --config=detectors.yml <ziel>`. Beim ersten Scan, also im Setup, aktualisiert sich TruffleHog selbst auf die neueste Version. Kurz vor dem Workshop daher `npm run fixtures:verify` mit der aktuellen Version ausführen. Weitere Optionen kommen nur dort dazu, wo sie Thema sind: `--fail` und `--exclude-paths` in Mission 6 und Vertiefung 11, `--no-verification` und `--results` in Vertiefung 10. Die Standardausgabe zeigt einen lesbaren Block pro Treffer. JSON-Ausgabe wird im Workshop nicht verwendet.
 
 Organisatorische Befehle (Entpacken, `git clone`, `cd`, Git-Einrichtung) stehen immer vollständig in der Aufgabe. Der Scan-Befehl ist in Mission 1 vollständig, in den Missionen 2 bis 6 ein Lückentext und in Mission 7 selbst zu bauen.
 

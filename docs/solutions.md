@@ -4,7 +4,7 @@ Diese Unterlage ist für die Kursleitung. Grundlage sind die aktuell generierten
 
 ## Aufbau der Befehle
 
-Alle Scans folgen dem Grundbefehl aus dem Setup: `trufflehog <modus> --config=detectors.yml --no-update <ziel>`. Neue Optionen kommen nur dort dazu, wo sie Thema sind: `--fail` und `--exclude-paths` in Mission 6, `--no-verification` und `--results` in Vertiefung 10. `--no-update` ist nötig, weil sich die Release-Binary sonst beim Start selbst auf die neueste Version aktualisiert.
+Alle Scans folgen dem Grundbefehl aus dem Setup: `trufflehog <modus> --config=detectors.yml <ziel>`. Neue Optionen kommen nur dort dazu, wo sie Thema sind: `--fail` und `--exclude-paths` in Mission 6, `--no-verification` und `--results` in Vertiefung 10. Beim ersten Scan aktualisiert sich TruffleHog selbst auf die neueste Version. Prüfe deshalb kurz vor dem Workshop mit `npm run fixtures:verify`, ob die aktuelle Version noch zu den Übungen passt.
 
 In der Terminalausgabe beginnt jeder Treffer mit `Found unverified result`. `Name` nennt den Detector, `File` die Datei, `Line` die Zeile und bei Git-Scans `Commit` den Commit. `Detector Type: CustomRegex` ist nur der generische Typ für eigene Muster.
 
@@ -16,7 +16,7 @@ In der Terminalausgabe beginnt jeder Treffer mit `Found unverified result`. `Nam
 
 ## 2. Hidden Credentials
 
-Lösungsbefehl: `trufflehog filesystem --config=detectors.yml --no-update hhn-webapp`
+Lösungsbefehl: `trufflehog filesystem --config=detectors.yml hhn-webapp`
 
 | Datei | Zeile | Typ |
 | --- | ---: | --- |
@@ -28,8 +28,8 @@ Lösungsbefehl: `trufflehog filesystem --config=detectors.yml --no-update hhn-we
 ## 3. Ghosts of Git
 
 ```sh
-trufflehog filesystem --config=../detectors.yml --no-update config src
-trufflehog git --config=../detectors.yml --no-update file://.
+trufflehog filesystem --config=../detectors.yml config src
+trufflehog git --config=../detectors.yml file://.
 ```
 
 Der erste Scan findet nichts. Der Git-Scan findet ein Deploy-Credential in **`config/connector.yml`**, Commit **`2ce0bca`** (`2ce0bca6692a60d4af4980f7132cd6f8b2999d52`, „Added API Configuration“). Der spätere Commit „Removed Credentials“ ändert nur den aktuellen Stand. Bei einem echten Vorfall wird das Credential widerrufen und rotiert.
@@ -72,7 +72,7 @@ Markierung in Python: `# trufflehog:ignore` am Zeilenende. In Markdown: `<!-- tr
 ## 6. Secure the Pipeline
 
 ```sh
-trufflehog filesystem --config=detectors.yml --no-update --exclude-paths=scan-exclude.txt --fail .
+trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt --fail .
 printf 'Exitcode: %s\n' "$?"
 ```
 
@@ -84,8 +84,8 @@ Referenz-YAML: [reference.yml](../exercises/mission-06/reference.yml). Die Bewer
 ## 7. The HHN Campus Incident
 
 ```sh
-trufflehog filesystem --config=../detectors.yml --no-update config src
-trufflehog git --config=../detectors.yml --no-update file://.
+trufflehog filesystem --config=../detectors.yml config src
+trufflehog git --config=../detectors.yml file://.
 ```
 
 | Nachweis | Typ | Datei | Fundstelle |

@@ -32,7 +32,7 @@ where id = 5;
 
 update nexora.missions set minutes = 20,
   objective = 'Den Scan-Befehl für die Pipeline selbst zusammenbauen: Ausschlussdatei und Fehlercode bei Findings.',
-  explanation = 'Ein passender Befehl ist trufflehog filesystem --config=detectors.yml --no-update --exclude-paths=scan-exclude.txt --fail . Mit --fail endet der Scan bei einem Finding mit Exitcode 183, dadurch schlägt der Job fehl. Mit Platzhalter liefert derselbe Scan Exitcode 0. scan-exclude.txt schließt den Ordner .git aus. Die Plattform prüft die YAML-Struktur, ohne sie auszuführen.'
+  explanation = 'Ein passender Befehl ist trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt --fail . Mit --fail endet der Scan bei einem Finding mit Exitcode 183, dadurch schlägt der Job fehl. Mit Platzhalter liefert derselbe Scan Exitcode 0. scan-exclude.txt schließt den Ordner .git aus. Die Plattform prüft die YAML-Struktur, ohne sie auszuführen.'
 where id = 6;
 
 update nexora.missions set minutes = 25,
@@ -99,10 +99,10 @@ update nexora.hints h set body = v.body from (values
   (1,2,'Im Treffer steht hinter Name der Detector und hinter File die Datei. Detector Type CustomRegex ist nicht gemeint.'),
   (1,3,'Detector: HHNCampusLab. Datei: config/status.yml.'),
   (2,1,'Scanne den ganzen Ordner hhn-webapp, nicht einzelne Dateien. Starte im Ordner, in dem detectors.yml liegt.'),
-  (2,2,'Der Befehl lautet trufflehog filesystem --config=detectors.yml --no-update hhn-webapp. Jeder Block mit Found unverified result ist ein Treffer. Die Datei steht hinter File.'),
+  (2,2,'Der Befehl lautet trufflehog filesystem --config=detectors.yml hhn-webapp. Jeder Block mit Found unverified result ist ein Treffer. Die Datei steht hinter File.'),
   (2,3,'Es gibt zwei Treffer: config/application.yml und logs/application.log. .env.example enthält nur einen Platzhalter.'),
   (3,1,'Der Filesystem-Scan findet im aktuellen Stand nichts. Das Credential wurde gelöscht. Scanne deshalb die Git-Historie.'),
-  (3,2,'Im Ordner hhn-connector: trufflehog git --config=../detectors.yml --no-update file://. Commit-ID und Datei stehen im Trefferblock hinter Commit und File.'),
+  (3,2,'Im Ordner hhn-connector: trufflehog git --config=../detectors.yml file://. Commit-ID und Datei stehen im Trefferblock hinter Commit und File.'),
   (3,3,'Datei: config/connector.yml. Commit: die ersten sieben Zeichen hinter Commit im Treffer. git log --oneline zeigt dazu den Commit „Added API Configuration“.'),
   (4,1,'Öffne detectors.yml in einem Editor. Kopiere den Block von HHNCampusLab (ab - name) und füge ihn darunter noch einmal ein. Ändere dann Name, Keyword und Regex.'),
   (4,2,'Das Keyword ist der feste Anfang jedes Tokens: hhn_mensa_. In der Regex bedeutet [a-f0-9]{20} genau 20 Zeichen aus 0–9 und a–f. Achte auf gleiche Einrückung wie beim ersten Block.'),
@@ -110,14 +110,14 @@ update nexora.hints h set body = v.body from (values
   (5,1,'Scanne zuerst ohne Änderungen und zähle die Treffer. Lies dann jede gemeldete Zeile in der Datei: Ist das ein Beispiel oder ein Dummywert, oder ein echtes Token?'),
   (5,2,'Hänge an jede harmlose Zeile den Kommentar trufflehog:ignore an. In Python: # trufflehog:ignore, in Markdown: <!-- trufflehog:ignore -->. Scanne danach erneut.'),
   (5,3,'5 Treffer vorher. Harmlos: README.md, docs/schnittstelle.md, tests/test_login.py Zeile 3. Echt: config/stundenplan.env Zeile 2 und tests/test_login.py Zeile 5 (vergessenes Staging-Token).'),
-  (6,1,'Starte mit dem Grundbefehl: trufflehog filesystem --config=detectors.yml --no-update . Es fehlen zwei Optionen. Suche in trufflehog filesystem --help nach „exclude“ und nach „183“.'),
+  (6,1,'Starte mit dem Grundbefehl: trufflehog filesystem --config=detectors.yml . Es fehlen zwei Optionen. Suche in trufflehog filesystem --help nach „exclude“ und nach „183“.'),
   (6,2,'Die Optionen heißen --exclude-paths=scan-exclude.txt und --fail. Teste den Befehl im Ordner hhn-pipeline und lies danach den Exitcode mit dem printf-Befehl aus.'),
-  (6,3,'Füge nach dem Installationsschritt ein: - name: Scan, darunter run: trufflehog filesystem --config=detectors.yml --no-update --exclude-paths=scan-exclude.txt --fail . (Einrückung wie beim Schritt darüber).'),
+  (6,3,'Füge nach dem Installationsschritt ein: - name: Scan, darunter run: trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt --fail . (Einrückung wie beim Schritt darüber).'),
   (7,1,'Du brauchst zwei Scans wie in Mission 3: einen Filesystem-Scan für den aktuellen Stand und einen Git-Scan für die Historie.'),
-  (7,2,'Im Ordner hhn-release: trufflehog filesystem --config=../detectors.yml --no-update config src und trufflehog git --config=../detectors.yml --no-update file://. Danach incident/iam-inventory.txt lesen.'),
+  (7,2,'Im Ordner hhn-release: trufflehog filesystem --config=../detectors.yml config src und trufflehog git --config=../detectors.yml file://. Danach incident/iam-inventory.txt lesen.'),
   (7,3,'Dateien: config/runtime.env und config/legacy-release.env. Commit: der Git-Treffer zu legacy-release.env. Höchste Priorität: Deploy (Produktionsrechte). Sofort: eingrenzen, widerrufen, Logs prüfen.'),
   (8,1,'Mit ls siehst du die Datei .env nicht, weil sie mit einem Punkt beginnt. Der Scanner findet sie trotzdem. Scanne den Ordner hhn-campus-app.'),
-  (8,2,'Befehl: trufflehog filesystem --config=detectors.yml --no-update hhn-campus-app. Du bekommst zwei Treffer. Pfad und Zeile stehen hinter File und Line.'),
+  (8,2,'Befehl: trufflehog filesystem --config=detectors.yml hhn-campus-app. Du bekommst zwei Treffer. Pfad und Zeile stehen hinter File und Line.'),
   (8,3,'Projektstamm: .env. Sicherung: backup/alt.conf, Zeile 3.'),
   (9,1,'Führe im geklonten Ordner den Git-Scan aus und kopiere die Commit-ID aus dem Treffer.'),
   (9,2,'Setze die Commit-ID ein: git show --no-patch 41ec99a. Der Autor steht hinter Author.'),
