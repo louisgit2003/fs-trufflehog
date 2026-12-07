@@ -5,6 +5,8 @@ const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const backend = url && key ? createClient(url, key) : null
 export const turnstileKey = import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() || ''
+export const requiredMissionCount = 7
+export const optionalMissionCount = 5
 
 export type SessionStatus = 'lobby' | 'running' | 'paused' | 'expired' | 'ended'
 export type MissionStatus = 'completed' | 'available' | 'locked' | 'disabled'

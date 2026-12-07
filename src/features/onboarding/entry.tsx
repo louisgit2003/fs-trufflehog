@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '../../components/ui/button'
 import { Command, ErrorNotice, Shell } from '../../components/shared'
-import { backend, client, rpc, turnstileKey, type StudentSession } from '../../lib/workshop'
+import { backend, client, optionalMissionCount, requiredMissionCount, rpc, turnstileKey, type StudentSession } from '../../lib/workshop'
 
 type TurnstileApi = {
   render: (element: HTMLElement, options: {
@@ -86,7 +86,8 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
         <p className="entry-subtitle">A TruffleHog Security Escape Room</p>
         <p className="lede">Im Rollenspiel übernimmst du einen Einsatz der HHN Campus IT. Untersuche den fiktiven Vorfall mit TruffleHog, verfolge die Spuren in Git und sichere die Pipeline des Campusportals.</p>
         <div className="entry-facts">
-          <div><Layers3 size={19} aria-hidden /><strong>7 Missionen</strong><span>Vom ersten Scan bis zum Report</span></div>
+          <div><Layers3 size={19} aria-hidden /><strong>{requiredMissionCount + optionalMissionCount} Missionen</strong>
+            <span>{requiredMissionCount} Pflichtmissionen · {optionalMissionCount} Vertiefungen</span></div>
           <div><Clock3 size={19} aria-hidden /><strong>120 Minuten</strong><span>Praktische Workshop-Phase</span></div>
         </div>
         <Link className="text-link" to="/setup"><Terminal size={18} aria-hidden /> Lokales Terminal vorbereiten</Link>

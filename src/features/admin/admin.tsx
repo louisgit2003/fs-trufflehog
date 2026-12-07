@@ -2,11 +2,12 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Activity, CircleCheck, Download, KeyRound, Pause, Play, Plus, RotateCcw, Settings2, Square, UsersRound } from 'lucide-react'
+import { Activity, Download, KeyRound, Pause, Play, Plus, RotateCcw, Settings2, Square, UsersRound } from 'lucide-react'
 import { CopyButton, ErrorNotice, Loading, Progress, Shell, Timer } from '../../components/shared'
 import { Button } from '../../components/ui/button'
-import { backend, client, dateTime, missionLabels, phases, rpc, statusLabels,
+import { backend, client, dateTime, missionLabels, phases, requiredMissionCount, rpc, statusLabels,
   type AdminAction, type AdminBoard, type AdminSession, type AdminTeam, type Attempt } from '../../lib/workshop'
+import { Leaderboard } from './leaderboard'
 
 type Action = { action: AdminAction; tid?: string; mid?: number; amount?: number }
 type Data = { board: AdminBoard; pending: boolean; run: (action: Action) => void }
@@ -174,23 +175,12 @@ function TeamList({ data }: { data: Data }) {
           <Button size="small" variant="outline" aria-expanded={opened === team.id} onClick={() => setOpened(opened === team.id ? null : team.id)}
             aria-label={'Details für ' + team.name}>{opened === team.id ? 'Details schließen' : 'Details'}</Button>
         </div><div className="mission-meta team-metrics">
-          <span>{currentLabel}</span><span>{team.totals.completed}/7 gelöst</span><span>{team.totals.score} Punkte</span>
+          <span>{currentLabel}</span><span>{team.totals.completed}/{requiredMissionCount} gelöst</span><span>{team.totals.score} Punkte</span>
           <span>{team.totals.wrong} Fehlversuche</span><span>{team.totals.hints} Hinweise</span><span>Zuletzt {dateTime(team.lastActivity)}</span>
-        </div><Progress value={team.totals.completed} label={'Fortschritt von ' + team.name} />
+        </div><Progress value={team.totals.completed} max={requiredMissionCount} label={'Fortschritt von ' + team.name} />
           {opened === team.id && <TeamControls data={data} team={team} />}
         </article>
       })}</div>}
-  </section>
-}
-
-function Results({ board }: { board: AdminBoard }) {
-  return <section className="panel padded stack"><h2><CircleCheck size={20} aria-hidden /> Abschlussübersicht</h2>
-    <p>Abgeschlossene Einsätze {board.teams.filter((team) => team.completedAt).length} von {board.teams.length}</p>
-    <div className="table-wrap" tabIndex={0} role="region" aria-label="Abschlussübersicht"><table><thead><tr>
-      {['Team', 'Missionen', 'Punkte', 'Hinweise', 'Einsatzzeit'].map((item) => <th key={item} scope="col">{item}</th>)}
-    </tr></thead><tbody>{[...board.teams].sort((a, b) => b.totals.completed - a.totals.completed || b.totals.score - a.totals.score).map((team) => <tr key={team.id}>
-      <th scope="row">{team.name}</th><td>{team.totals.completed}/7</td><td>{team.totals.score}</td><td>{team.totals.hints}</td>
-      <td>{team.elapsed === null ? '–' : Math.floor(team.elapsed / 60) + ' Min. ' + team.elapsed % 60 + ' Sek.'}</td></tr>)}</tbody></table></div>
   </section>
 }
 
@@ -206,7 +196,7 @@ function Session({ id }: { id: string }) {
   if (!board.data) return <ErrorNotice error={board.error} />
   const { session, teams } = board.data
   const participants = teams.reduce((total, team) => total + (team.members?.length || 0), 0)
-  const avgProgress = Math.round(teams.reduce((sum, team) => sum + team.totals.completed, 0) / (teams.length || 1) / 7 * 100)
+  const avgProgress = Math.round(teams.reduce((sum, team) => sum + team.totals.completed, 0) / (teams.length || 1) / requiredMissionCount * 100)
   const avgScore = Math.round(teams.reduce((sum, team) => sum + team.totals.score, 0) / (teams.length || 1))
   const data = { board: board.data, pending: action.isPending, run: action.mutate }
   return <div className="stack"><Link to="/admin" className="text-link"><RotateCcw size={16} aria-hidden /> Alle Sessions</Link>
@@ -220,8 +210,8 @@ function Session({ id }: { id: string }) {
     <ErrorNotice error={action.error} />
     {action.isSuccess && <p className="notice success" role="status">Workshop aktualisiert.</p>}
     <div className="admin-grid"><TimerControls data={data} received={board.dataUpdatedAt} /><MissionControls data={data} /></div>
+    <Leaderboard board={board.data} stale={board.isRefetchError} />
     <TeamList data={data} />
-    {(session.status === 'ended' || session.status === 'expired') && <Results board={board.data} />}
   </div>
 }
 
