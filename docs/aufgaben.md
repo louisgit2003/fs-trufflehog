@@ -78,7 +78,7 @@ Der Scan findet nichts, weil `detectors.yml` das Format nicht kennt. Öffnet `de
       token: '____________________'
 ```
 
-`keywords` ist ein fester Textteil, der in jedem Token vorkommt. Nur in Zeilen mit diesem Text prüft TruffleHog die Regex. Achtet darauf, dass das Beispiel in der README kein echtes Token ist.
+`keywords` ist ein fester Textteil, der in jedem Token vorkommt. Nur in Zeilen mit diesem Text prüft TruffleHog die Regex.
 
 **Antwort:** Anzahl der Treffer von `HHNMensaKarte` und die Dateien.
 

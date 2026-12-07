@@ -120,7 +120,7 @@ Der Git-Scan findet `config/archive.env` im Commit **`41ec99a`**. `git show --no
 
 ## 11. Testpfade gezielt filtern
 
-Vollscan: **4** Treffer. Mit `(^|/)tests/` in `scan-exclude.txt` bleiben `src/payment.env` und `integration/tests-artifacts/receipt.env`. `tests/mock.env` und `tests/snapshots/mock.env` fallen weg und müssten getrennt geprüft werden.
+Vollscan: **4** Treffer. Mit `tests/` (genauer `(^|/)tests/`) in `scan-exclude.txt` bleiben `src/payment.env` und `integration/tests-artifacts/receipt.env`. `tests/mock.env` und `tests/snapshots/mock.env` fallen weg und müssten getrennt geprüft werden. Ohne Schrägstrich (`tests`) würde auch `tests-artifacts` ausgeschlossen, dann bliebe nur ein Treffer.
 
 ## 12. Pre-Commit und Git-Index
 

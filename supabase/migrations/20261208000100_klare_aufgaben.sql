@@ -5,7 +5,7 @@
 
 update nexora.missions set minutes = 10,
   objective = 'Den ersten Git-Scan ausführen und im Trefferblock Detector und Datei ablesen.',
-  explanation = 'Der Git-Scan meldet einen Treffer in config/status.yml, Zeile 4. Name zeigt den lokalen Detector HHNCampusLab aus detectors.yml. Detector Type CustomRegex ist nur der generische Typ für eigene Muster. Found unverified result heißt: Das Muster wurde erkannt, ob der Wert gültig ist, wurde nicht geprüft.'
+  explanation = 'Der Git-Scan meldet einen Treffer in config/status.yml. Name zeigt den lokalen Detector HHNCampusLab aus detectors.yml. Detector Type CustomRegex ist nur der generische Typ für eigene Muster. Found unverified result heißt: Das Muster wurde erkannt, ob der Wert gültig ist, wurde nicht geprüft.'
 where id = 1;
 
 update nexora.missions set minutes = 10,
@@ -65,6 +65,7 @@ update nexora.missions set slug = 'versteckte-dateien', title = 'Versteckte Date
 where id = 8;
 
 update nexora.missions set
+  summary = 'Finde heraus, wer beim historischen Deploy-Fund der Campus-App als Autor eingetragen ist, und was das belegt.',
   objective = 'Den Fund-Commit mit git show untersuchen und einordnen, was Git-Metadaten belegen.',
   explanation = 'Der Git-Scan verweist auf Commit 41ec99a und config/archive.env. git show --no-patch 41ec99a nennt Lea Beispiel als Autorin. Das ist nur ein in Git gespeicherter Name, den jeder frei setzen kann. Ob jemand das Credential benutzt hat, muss die Campus IT über Zugriffsprotokolle des Dienstes klären.'
 where id = 9;
@@ -76,7 +77,7 @@ where id = 10;
 
 update nexora.missions set
   objective = 'Mit --exclude-paths und einem regulären Ausdruck den Ordner tests aus dem Scan nehmen.',
-  explanation = 'Der Vollscan liefert vier Treffer. Mit (^|/)tests/ in scan-exclude.txt fallen tests/mock.env und tests/snapshots/mock.env weg. src/payment.env und integration/tests-artifacts/receipt.env bleiben. Ausgeschlossene Ordner gelten damit nicht als geprüft.'
+  explanation = 'Der Vollscan liefert vier Treffer. Mit tests/ oder genauer (^|/)tests/ in scan-exclude.txt fallen tests/mock.env und tests/snapshots/mock.env weg. src/payment.env und integration/tests-artifacts/receipt.env bleiben. Ausgeschlossene Ordner gelten damit nicht als geprüft.'
 where id = 11;
 
 update nexora.missions set
@@ -127,7 +128,7 @@ update nexora.hints h set body = v.body from (values
   (10,3,'2 Treffer mit unverified, 0 mit verified. Im Protokoll ist V-23 offen (Zeitüberschreitung).'),
   (11,1,'Lege im Paketordner die Textdatei scan-exclude.txt an. Jede Zeile darin ist ein regulärer Ausdruck für Pfade, die nicht gescannt werden.'),
   (11,2,'Das Muster muss tests als ganzen Ordnernamen treffen, nicht tests-artifacts. Ein Schrägstrich direkt nach tests hilft.'),
-  (11,3,'Inhalt von scan-exclude.txt: (^|/)tests/ . Danach bleiben src/payment.env und integration/tests-artifacts/receipt.env übrig.'),
+  (11,3,'Inhalt von scan-exclude.txt: tests/ (genauer: (^|/)tests/). Ohne Schrägstrich würde auch tests-artifacts ausgeschlossen. Danach bleiben src/payment.env und integration/tests-artifacts/receipt.env übrig.'),
   (12,1,'git status zeigt vor jedem Versuch, was für den Commit vorgemerkt ist.'),
   (12,2,'Der Hook liest die vorgemerkte Fassung aus dem Git-Index, nicht die Datei im Editor.'),
   (12,3,'Versuch 1: blockiert. Versuch 2 (ohne git add): blockiert. Versuch 3 (nach git add): Commit erstellt.')

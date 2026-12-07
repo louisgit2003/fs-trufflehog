@@ -34,7 +34,7 @@ export const missionResources: Record<number, Resource> = {
   },
   4: {
     briefing: 'Die Mensakarten-App nutzt ein neues Token-Format: hhn_mensa_ gefolgt von 20 Hex-Zeichen (0–9, a–f). Der Scan kennt das Format noch nicht. Bringe TruffleHog bei, diese Tokens zu finden.',
-    directions: 'Entpacke das ZIP und scanne den Ordner hhn-mensakarte. Öffne danach detectors.yml in einem Editor und ergänze unter dem vorhandenen Eintrag einen zweiten Detector. Achte auf die gleiche Einrückung. Scanne danach erneut.',
+    directions: 'Entpacke das ZIP und scanne den Ordner hhn-mensakarte. Der erste Scan meldet keinen Treffer, das ist erwartet. Öffne danach detectors.yml in einem Editor und ergänze unter dem vorhandenen Eintrag einen zweiten Detector. keywords ist ein fester Textteil, der in jedem Token vorkommt. Nur in Zeilen mit diesem Text prüft TruffleHog die Regex. Achte auf die gleiche Einrückung und scanne danach erneut.',
     downloads: [{ file: 'hhn-mensakarte.zip', label: 'Mensakarten-App herunterladen' }],
     commands: [
       { label: 'Scan', value: 'trufflehog filesystem --config=detectors.yml hhn-mensakarte' },
