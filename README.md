@@ -70,3 +70,4 @@ Der Session-Timer ist standardmäßig auf **120 Minuten ab Beginn der Missionen*
 
 Die Fixtures enthalten synthetische Übungswerte und verwenden keine fremden Systeme. Die Logs und IAM-Daten sind fiktiv.
 
+...
