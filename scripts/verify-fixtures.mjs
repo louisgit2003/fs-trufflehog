@@ -173,12 +173,20 @@ try {
     })
     assert.equal(result.status, expected, result.stderr || result.error?.message || result.stdout)
     if (expected) {
-      assert.match(result.stderr, /Commit blockiert: synthetisches Finding im Git-Index/)
+      assert.match(result.stderr, /Commit blockiert: TruffleHog hat ein Secret im Git-Index gefunden/)
       assert.equal(call('git', ['rev-parse', 'HEAD'], hook), beforeHook)
     }
   }
   writeFileSync(join(hook, 'probe.env'), readFileSync(join(dirname(hook), 'testwert.env')))
   call('git', ['add', 'probe.env'], hook)
+  // Eingebauter Fehler: Ohne --fail lässt der Hook den Testwert durch.
+  attempt(0)
+  call('git', ['reset', '--soft', 'HEAD~1'], hook)
+  assert.equal(call('git', ['rev-parse', 'HEAD'], hook), beforeHook)
+  const hookFile = join(hook, 'hooks/pre-commit')
+  const broken = readFileSync(hookFile, 'utf8')
+  assert.ok(!broken.includes('--fail'))
+  writeFileSync(hookFile, broken.replace('--no-update "$snapshot"', '--no-update --fail "$snapshot"'))
   attempt(1)
   const clean = 'CAMPUS_API_TOKEN=from-runtime'
   writeFileSync(join(hook, 'probe.env'), clean + '\n')

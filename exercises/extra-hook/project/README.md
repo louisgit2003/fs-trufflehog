@@ -1,3 +1,3 @@
 # HHN Campus-App · Commit-Prüfung
 
-Dieses lokale Übungsrepository ist für einen Pre-Commit-Test mit Bash, Git und TruffleHog v3.99.8 vorbereitet. Führt den Test im macOS-Terminal oder im WSL-Heimatverzeichnis aus. Aktiviert den Hook in der geklonten Übungskopie mit `git config core.hooksPath hooks` und `chmod +x hooks/pre-commit`. Der Hook arbeitet mit den vorgemerkten Dateifassungen.
+Dieses Übungsrepository hat einen Pre-Commit-Hook unter `hooks/pre-commit`. Er soll vor jedem Commit mit TruffleHog nach Secrets suchen und den Commit bei einem Fund verhindern. Aktiviert wird er mit `git config core.hooksPath hooks` und `chmod +x hooks/pre-commit`.

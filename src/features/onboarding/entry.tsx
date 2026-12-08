@@ -160,6 +160,7 @@ export function Setup() {
         <li><code>check.txt</code> ist das Ziel: die Datei oder der Ordner, der gescannt wird. Das Ziel steht immer am Ende.</li>
       </ul>
       <p>Beim ersten Scan prüft TruffleHog, ob es eine neuere Version gibt, und aktualisiert sich gegebenenfalls selbst. Das kann einen Moment dauern. Danach starten die Scans sofort.</p>
+      <p>In einigen Missionen bearbeitest du Dateien. Das geht direkt im Terminal mit <code>nano dateiname</code>: Speichern mit Ctrl+O und Enter, Beenden mit Ctrl+X. VS Code funktioniert ebenfalls. TextEdit auf dem Mac ist ungeeignet, weil es Anführungszeichen automatisch umwandelt.</p>
       <p>Jeder Treffer beginnt mit <code>Found unverified result</code>. Darunter stehen <code>Name</code> (der Detector), <code>File</code> (die Datei) und <code>Line</code> (die Zeile). <code>unverified</code> heißt: Das Muster wurde erkannt, ob der Wert gültig ist, wurde nicht geprüft.</p>
       <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => {
         setConfirmed(event.target.checked)

@@ -230,7 +230,7 @@ test('Campus-Vertiefungen schalten sich passend frei und ändern Pflichtfortschr
       9: { commit: '41ec99a', author: 'Lea Beispiel', attribution: 'metadata' },
       10: { unverifiedCount: '2', verifiedCount: '0', retryCase: 'V-23' },
       11: { fullCount: '4', remainingFiles: ['src/payment.env', 'integration/tests-artifacts/receipt.env'] },
-      12: { stagedValue: 'blocked', editedOnly: 'blocked', restagedClean: 'accepted' },
+      12: { missingOption: '--fail', editedOnly: 'blocked' },
     }
     const initial = await board()
     assert.equal(initial.missions.length, 7)

@@ -24,6 +24,8 @@ So ist jeder Scan aufgebaut:
 
 Beim ersten Scan aktualisiert sich TruffleHog gegebenenfalls selbst auf die neueste Version. Das kann einen Moment dauern und passiert nur einmal.
 
+In einigen Missionen bearbeitet ihr Dateien. Das geht direkt im Terminal mit `nano dateiname`: Speichern mit Ctrl+O und Enter, Beenden mit Ctrl+X. VS Code funktioniert ebenfalls. TextEdit auf dem Mac ist ungeeignet, weil es Anführungszeichen automatisch umwandelt.
+
 Jeder Treffer beginnt mit `Found unverified result`. Darunter stehen `Name` (der Detector), `File` (die Datei) und `Line` (die Zeile). Prüft, ob ihr für `check.txt` genau einen Treffer seht.
 
 ## 1. First Contact · 10 Minuten
@@ -69,7 +71,7 @@ Die Mensakarten-App nutzt ein neues Token-Format: `hhn_mensa_` gefolgt von 20 He
 trufflehog filesystem --config=detectors.yml hhn-mensakarte
 ```
 
-Der Scan findet nichts, weil `detectors.yml` das Format nicht kennt. Öffnet `detectors.yml` in einem Editor und ergänzt unter dem vorhandenen Eintrag einen zweiten Detector mit gleicher Einrückung. Füllt die Lücken und scannt erneut.
+Der Scan findet nichts, weil `detectors.yml` das Format nicht kennt. Öffnet `detectors.yml` mit `nano detectors.yml` und ergänzt unter dem vorhandenen Eintrag einen zweiten Detector mit gleicher Einrückung. Füllt die Lücken und scannt erneut.
 
 ```yaml
   - name: HHNMensaKarte
@@ -90,7 +92,7 @@ In der Stundenplan-App stehen Beispielwerte in der Doku, Dummywerte in Tests und
 trufflehog filesystem --config=detectors.yml hhn-stundenplan
 ```
 
-Sieht euch jede gemeldete Zeile in der Datei an. Hängt an harmlose Zeilen den Kommentar `trufflehog:ignore` an. In Python schreibt ihr `# trufflehog:ignore`, in Markdown `<!-- trufflehog:ignore -->`. Scannt erneut, bis nur noch echte Funde übrig sind.
+Seht euch jede gemeldete Zeile in der Datei an, z. B. mit `nano hhn-stundenplan/README.md`. Hängt an harmlose Zeilen den Kommentar `trufflehog:ignore` an. In Python schreibt ihr `# trufflehog:ignore`, in Markdown `<!-- trufflehog:ignore -->`. Scannt erneut, bis nur noch echte Funde übrig sind.
 
 **Antwort:** Trefferzahl vor dem Markieren und die echten Funde (Datei und Zeile).
 
@@ -164,18 +166,32 @@ Zählt die Treffer pro Scan. Welcher begonnene Prüfversuch blieb im simulierten
 
 ## 11. Testpfade gezielt filtern · 12 Minuten
 
-Entpackt `hhn-mensa-scan.zip` und führt den Vollscan aus. Legt dann im Paketordner die Datei `scan-exclude.txt` an und schreibt einen regulären Ausdruck hinein, der den Ordner `tests` mit Unterordnern ausschließt. `integration/tests-artifacts` soll im Scan bleiben.
+Im Mensa-Guthaben-Modul liegen Testdaten im Ordner `tests`. Diese sollen nicht mehr gemeldet werden. Der Ordner `integration/tests-artifacts` gehört aber weiter zum Scan.
 
-```sh
-trufflehog filesystem --config=detectors.yml hhn-mensa
-trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt hhn-mensa
-```
+**So funktioniert der Filter:** `--exclude-paths` liest eine Textdatei. Jede Zeile darin ist ein Suchmuster (regulärer Ausdruck). TruffleHog vergleicht es mit jedem Dateipfad, z. B. `hhn-mensa/tests/mock.env`. Passt das Muster irgendwo im Pfad, wird die Datei übersprungen. Beispiel: Das Muster `docs/` würde alle Dateien in einem Ordner `docs` ausschließen.
+
+Entpackt `hhn-mensa-scan.zip` und arbeitet im Ordner, in dem `detectors.yml` liegt.
+
+1. Vollscan ausführen und die Treffer zählen:
+   ```sh
+   trufflehog filesystem --config=detectors.yml hhn-mensa
+   ```
+2. Ausschlussdatei anlegen. Ergänzt das Muster:
+   ```sh
+   echo '________' > scan-exclude.txt
+   ```
+3. Scan mit Ausschlussdatei ausführen:
+   ```sh
+   trufflehog filesystem --config=detectors.yml --exclude-paths=scan-exclude.txt hhn-mensa
+   ```
+
+**Kontrolle:** Nach dem Filter darf kein Treffer mehr aus `tests/` kommen, `integration/tests-artifacts/receipt.env` muss aber noch da sein.
 
 **Antwort:** Trefferzahl beim Vollscan und die Pfade, die mit Filter übrig bleiben.
 
-## 12. Pre-Commit und Git-Index · 15 Minuten
+## 12. Pre-Commit-Hook reparieren · 15 Minuten
 
-Entpackt `hhn-index-hook.zip` und richtet die Übungskopie ein.
+Die Campus-App hat einen Pre-Commit-Hook, der vor jedem Commit nach Secrets suchen und Commits mit Fund verhindern soll. Irgendetwas stimmt mit dem Hook nicht. Entpackt `hhn-index-hook.zip`, richtet die Übungskopie ein und merkt den Testwert vor.
 
 ```sh
 git clone hhn-index-hook.bundle hhn-index-hook
@@ -185,18 +201,20 @@ git config user.email "workshop@campus-it.hhn.example"
 git config commit.gpgSign false
 git config core.hooksPath hooks
 chmod +x hooks/pre-commit
-```
-
-Versuch 1: Testwert vormerken und committen.
-
-```sh
 cp ../testwert.env probe.env
 git add probe.env
-git commit -m "Probe für Campus-App"
 ```
 
-Versuch 2: Ändert den Wert in `probe.env` im Editor in `from-runtime`, **ohne** `git add`, und committet erneut mit `git commit -m "Arbeitsbaumprobe"`.
+1. Versucht den Commit und beobachtet, was passiert:
+   ```sh
+   git commit -m "Probe mit Testwert"
+   ```
+2. Macht den Commit rückgängig. Die Datei bleibt dabei vorgemerkt:
+   ```sh
+   git reset --soft HEAD~1
+   ```
+3. Öffnet `hooks/pre-commit` mit `nano hooks/pre-commit`. Die Kommentare erklären jeden Schritt. Findet den Fehler und behebt ihn. Denkt an Mission 6.
+4. Testet den reparierten Hook mit `git commit -m "Probe nach Reparatur"`.
+5. Ändert den Wert in `probe.env` mit `nano probe.env` in `from-runtime`. Versucht den Commit zuerst **ohne** `git add`, danach mit `git add probe.env`.
 
-Versuch 3: `git add probe.env` und `git commit -m "Bereinigter Campus-App-Stand"`.
-
-**Antwort:** Für jeden Versuch, ob der Commit erstellt oder blockiert wurde.
+**Antwort:** die Option, die im Hook fehlte, und ob der Commit nach der Änderung im Editor ohne `git add` durchging.

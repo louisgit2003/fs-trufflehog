@@ -122,12 +122,20 @@ Der Git-Scan findet `config/archive.env` im Commit **`41ec99a`**. `git show --no
 
 Vollscan: **4** Treffer. Mit `tests/` (genauer `(^|/)tests/`) in `scan-exclude.txt` bleiben `src/payment.env` und `integration/tests-artifacts/receipt.env`. `tests/mock.env` und `tests/snapshots/mock.env` fallen weg und müssten getrennt geprüft werden. Ohne Schrägstrich (`tests`) würde auch `tests-artifacts` ausgeschlossen, dann bliebe nur ein Treffer.
 
-## 12. Pre-Commit und Git-Index
+## 12. Pre-Commit-Hook reparieren
 
-| Versuch | Ergebnis | Stand im Index |
-| --- | --- | --- |
-| 1: Testwert vorgemerkt | Blockiert | Testwert |
-| 2: im Editor geändert, ohne `git add` | Blockiert | weiterhin Testwert |
-| 3: nach `git add` | Commit erstellt | Platzhalter |
+Im Hook fehlt **`--fail`** in der Zeile mit `trufflehog` (Schritt 2). Ohne diese Option endet TruffleHog auch bei Treffern mit Exitcode 0. Der Hook erlaubt den Commit deshalb, obwohl ein Secret vorgemerkt ist. Korrigierte Zeile:
 
-Der Hook prüft die vorgemerkte Fassung im Git-Index, nicht die Datei im Editor. [Git-Dokumentation zum Pre-Commit-Hook](https://git-scm.com/docs/githooks)
+```sh
+"${TRUFFLEHOG_BIN:-trufflehog}" filesystem --config="$temporary/detectors.yml" --no-update --fail "$snapshot" \
+```
+
+| Schritt | Ergebnis |
+| --- | --- |
+| 1: Testwert, Hook ohne `--fail` | Commit **erstellt** (der Fehler) |
+| 2: `git reset --soft HEAD~1` | Commit rückgängig, Testwert bleibt vorgemerkt |
+| 4: Hook mit `--fail` | **Blockiert** |
+| 5a: Wert im Editor geändert, ohne `git add` | **Blockiert**, der Index enthält noch den Testwert |
+| 5b: nach `git add probe.env` | Commit **erstellt** |
+
+Besprechenswert: Dasselbe Problem wie in Mission 6. Ein Scan ohne `--fail` meldet Treffer nur, er stoppt nichts. Der Hook prüft die vorgemerkte Fassung im Git-Index, nicht die Datei im Editor. [Git-Dokumentation zum Pre-Commit-Hook](https://git-scm.com/docs/githooks)

@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12.0" },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "predev": "node scripts/prepare-workshop.mjs",
@@ -17,10 +19,10 @@
     "fixtures:verify": "node scripts/verify-fixtures.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/space-grotesk": "^5.2.10",
     "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/space-grotesk": "^5.2.10",
     "@radix-ui/react-slot": "^1.2.4",
-    "@supabase/supabase-js": "^2.89.0",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.90.12",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

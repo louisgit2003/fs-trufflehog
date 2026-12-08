@@ -57,7 +57,7 @@ const fields: Record<string, string> = {
   rootPath: 'Dateipfad (Projektstamm)', backupPath: 'Dateipfad (Sicherung)', backupLine: 'Zeilennummer (Sicherung)',
   author: 'Autor', attribution: 'Aussagekraft der Git-Metadaten', unverifiedCount: 'Treffer mit unverified',
   verifiedCount: 'Treffer mit verified', retryCase: 'Zu wiederholender Prüffall', remainingFiles: 'Verbleibende Pfade',
-  stagedValue: 'Erster Commit-Versuch', editedOnly: 'Commit nach Änderung im Arbeitsbaum', restagedClean: 'Commit nach erneutem Vormerken',
+  missingOption: 'Fehlende Option im Hook', editedOnly: 'Commit nach Änderung ohne git add',
 }
 
 function TaskFields({ mission }: { mission: number }): ReactNode {
@@ -113,9 +113,8 @@ function TaskFields({ mission }: { mission: number }): ReactNode {
         options={['tests/mock.env', 'src/payment.env', 'integration/tests-artifacts/receipt.env', 'tests/snapshots/mock.env'].map((path) => [path, path])} />
     </>
     case 12: return <>
-      <SelectField name="stagedValue" label="Versuch 1: Testwert vorgemerkt" options={commitResults} />
-      <SelectField name="editedOnly" label="Versuch 2: im Editor geändert, ohne git add" options={commitResults} />
-      <SelectField name="restagedClean" label="Versuch 3: nach erneutem git add" options={commitResults} />
+      <TextField id="missingOption" label="Welche Option fehlte im Hook?" placeholder="Option in der trufflehog-Zeile" />
+      <SelectField name="editedOnly" label="Reparierter Hook: Wert im Editor geändert, ohne git add. Was passiert beim Commit?" options={commitResults} />
     </>
   }
 }
