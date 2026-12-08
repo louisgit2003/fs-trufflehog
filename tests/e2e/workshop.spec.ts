@@ -161,7 +161,6 @@ test('Mobiles Onboarding ist per Tastatur nutzbar und erfüllt die automatisiert
   await page.reload()
   await expect(page.getByRole('checkbox', { name: /erwartete Finding/ })).toBeChecked()
   await expect(page.getByRole('link', { name: 'Alle Aufgaben herunterladen' })).toHaveAttribute('href', '/downloads/hhn-campus-it-aufgaben.zip')
-  await expect(page.getByRole('link', { name: 'Spickzettel als PDF' })).toHaveAttribute('href', '/downloads/trufflehog-spickzettel.pdf')
   await page.goto('/admin')
   await expect(page.getByRole('link', { name: 'Teilnehmer', exact: true })).toHaveAttribute('href', '/')
   await expect(page.getByText('Diese Anmeldung benötigt ein Konto mit Workshop-Admin-Rolle.')).toHaveCount(0)

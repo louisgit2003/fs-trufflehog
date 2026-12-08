@@ -150,7 +150,6 @@ export function Setup() {
       <div className="actions">
         <Button variant="outline" asChild><a href="/downloads/setup.zip" download>Testpaket herunterladen</a></Button>
         <Button variant="outline" asChild><a href="/downloads/hhn-campus-it-aufgaben.zip" download>Alle Aufgaben herunterladen</a></Button>
-        <Button variant="outline" asChild><a href="/downloads/trufflehog-spickzettel.pdf" download>Spickzettel als PDF</a></Button>
       </div>
       <Command>trufflehog filesystem --config=detectors.yml check.txt</Command>
       <p>So ist jeder Scan im Workshop aufgebaut:</p>

@@ -152,7 +152,6 @@ try {
     git(cwd, ['update-index', '--chmod=+x', '--', 'hooks/pre-commit'])
     git(cwd, ['commit', '--no-verify', '-m', 'Prepare Campus App commit workshop'])
   }, { 'testwert.env': source('extra-hook/testwert.env') })
-  publish('trufflehog-spickzettel.pdf', readFileSync(join(root, 'docs', 'trufflehog-spickzettel.pdf')))
   archive('hhn-campus-it-aufgaben', { 'AUFGABEN.md': readFileSync(join(root, 'docs', 'aufgaben.md')), ...packages })
   console.log('Übungspakete erstellt. Reproduzierbare Nachweise:', { first, ghost, final, attribution })
 } finally {

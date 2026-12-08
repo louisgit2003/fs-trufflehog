@@ -30,7 +30,7 @@ Der private Service-Role-Key bleibt in Supabase und wird von der Edge Function b
 
 ## Aufgaben verteilen
 
-`npm run fixtures:prepare` erzeugt `public/downloads/hhn-campus-it-aufgaben.zip`. Das Paket enthält das Aufgabenblatt, den [TruffleHog-Spickzettel](docs/trufflehog-spickzettel.pdf) und die Übungsdateien für die sieben Pflichtmissionen und fünf Vertiefungen. Teilnehmende verwenden Git und TruffleHog im macOS-Terminal oder in WSL. Das Paket kann eigenständig über die Lernplattform der HHN verteilt werden. App-Code, Datenbankmigrationen und Musterlösungen bleiben im privaten Projekt. Die [Anleitung zum privaten Betrieb](docs/installation.md#privater-betrieb-und-weitergabe) beschreibt den Vercel-Zugriff.
+`npm run fixtures:prepare` erzeugt `public/downloads/hhn-campus-it-aufgaben.zip`. Das Paket enthält das Aufgabenblatt und die Übungsdateien für die sieben Pflichtmissionen und fünf Vertiefungen. Teilnehmende verwenden Git und TruffleHog im macOS-Terminal oder in WSL. Das Paket kann eigenständig über die Lernplattform der HHN verteilt werden. App-Code, Datenbankmigrationen und Musterlösungen bleiben im privaten Projekt. Die [Anleitung zum privaten Betrieb](docs/installation.md#privater-betrieb-und-weitergabe) beschreibt den Vercel-Zugriff.
 
 ## Prüfen und bereitstellen
 

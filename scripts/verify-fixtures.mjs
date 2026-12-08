@@ -63,7 +63,7 @@ try {
   const exerciseFiles = [
     'setup.zip', 'hhn-status.zip', 'hhn-webapp.zip', 'hhn-connector.zip', 'hhn-mensakarte.zip', 'hhn-stundenplan.zip',
     'hhn-pipeline.zip', 'hhn-release.zip', 'hhn-campus-app.zip', 'hhn-commit-spur.zip',
-    'hhn-verification.zip', 'hhn-mensa-scan.zip', 'hhn-index-hook.zip', 'trufflehog-spickzettel.pdf',
+    'hhn-verification.zip', 'hhn-mensa-scan.zip', 'hhn-index-hook.zip',
   ]
   assert.deepEqual(Object.keys(handout).sort(), ['AUFGABEN.md', ...exerciseFiles].sort())
   for (const name of exerciseFiles) {

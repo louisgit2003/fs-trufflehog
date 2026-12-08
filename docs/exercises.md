@@ -5,7 +5,7 @@ Die Downloads liegen nach `npm run fixtures:prepare` unter `public/downloads`. D
 
 ## Aufgabenpaket für Studierende
 
-Verteile `public/downloads/hhn-campus-it-aufgaben.zip`. Das Archiv enthält `AUFGABEN.md`, den [Spickzettel](trufflehog-spickzettel.pdf), den Setup-Test und die Dateien für die sieben Pflichtmissionen und fünf Vertiefungen. Die Anleitung enthält die nötigen Befehle und erklärt die Abgabe. App-Code, serverseitige Bewertungen und Musterlösungen liegen im privaten Projekt.
+Verteile `public/downloads/hhn-campus-it-aufgaben.zip`. Das Archiv enthält `AUFGABEN.md`, den Setup-Test und die Dateien für die sieben Pflichtmissionen und fünf Vertiefungen. Die Anleitung enthält die nötigen Befehle und erklärt die Abgabe. App-Code, serverseitige Bewertungen und Musterlösungen liegen im privaten Projekt.
 
 | Mission | Download | Untersuchung |
 | --- | --- | --- |

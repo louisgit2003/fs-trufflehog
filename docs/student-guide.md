@@ -10,7 +10,7 @@
 
 Git-Bundles, Logs und Credentials sind synthetische Workshop-Daten. Erfasse im Formular nur Credential-Typen, Pfade und Commit-IDs. Dein Browser speichert die Auth-Sitzung für Neuladen und Reconnect. Im Zweierteam arbeiten beide an demselben Fortschritt. Verwende für eine Wiederaufnahme dasselbe Browserprofil.
 
-[Spickzettel als PDF](trufflehog-spickzettel.pdf) · [Übungsübersicht](exercises.md) · [Fehlerbehebung](troubleshooting.md)
+[Übungsübersicht](exercises.md) · [Fehlerbehebung](troubleshooting.md)
 
 Unter **Vertiefungen** findest du nach passenden Pflichtmissionen zusätzliche Aufgaben. Sie werden separat in der Einsatzübersicht abgehakt und haben kostenlose Hinweise.
 
