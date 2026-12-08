@@ -53,7 +53,7 @@ export const missionResources: Record<number, Resource> = {
   },
   6: {
     briefing: 'Sichere die Release-Pipeline des Campusportals. Der Scan soll den ganzen Projektordner prüfen, den Ordner .git über scan-exclude.txt auslassen und den Job bei einem Finding fehlschlagen lassen.',
-    directions: 'Entpacke das ZIP und wechsle in den Ordner hhn-pipeline. Die zwei fehlenden Optionen findest du mit trufflehog filesystem --help. Teste deinen Befehl lokal und lies direkt danach den Exitcode aus: Mit dem Testwert in sample/release.env erwartest du 183, nach dem Ersetzen durch einen Platzhalter 0. Trage den Befehl danach als run-Schritt in .github/workflows/scan.yml ein und reiche die ganze Datei ein.',
+    directions: 'Entpacke das ZIP und wechsle in den Ordner hhn-pipeline. Die zwei fehlenden Optionen findest du mit trufflehog filesystem --help. Teste deinen Befehl lokal und lies direkt danach den Exitcode aus: Mit dem Testwert in sample/release.env erwartest du 183, nach dem Ersetzen durch einen Platzhalter 0. Trage den Befehl danach als run-Schritt in .github/workflows/scan.yml ein und reiche die ganze Datei ein. Beende nano immer mit Ctrl+X. Taucht beim Scan eine Datei mit der Endung .save auf, ist das eine Notfallkopie von nano mit dem alten Inhalt: Lösche sie mit rm, z. B. rm sample/release.env.save, und scanne erneut.',
     downloads: [{ file: 'hhn-pipeline.zip', label: 'Pipeline-Starter herunterladen' }],
     commands: [
       { label: 'In den Projektordner wechseln', value: 'cd hhn-pipeline' },

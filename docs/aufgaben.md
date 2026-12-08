@@ -115,6 +115,12 @@ printf 'Exitcode: %s\n' "$?"
 
 Mit dem Testwert in `sample/release.env` erwartet ihr Exitcode 183. Ersetzt den Testwert durch einen Platzhalter und wiederholt Scan und `printf`. Dann erwartet ihr 0. Tragt euren Befehl danach in `.github/workflows/scan.yml` als `run`-Schritt nach der vorbereiteten Installation ein. Trigger, `contents: read` und Checkout bleiben unverändert.
 
+Beendet nano immer mit Ctrl+X. Taucht beim Scan eine Datei mit der Endung `.save` auf, ist das eine Notfallkopie von nano mit dem alten Inhalt. Löscht sie und scannt erneut:
+
+```sh
+rm sample/release.env.save
+```
+
 **Antwort:** die vollständige YAML-Datei und beide Exitcodes.
 
 ## 7. The HHN Campus Incident · 25 Minuten
