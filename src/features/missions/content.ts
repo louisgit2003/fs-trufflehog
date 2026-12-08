@@ -44,7 +44,7 @@ export const missionResources: Record<number, Resource> = {
   },
   5: {
     briefing: 'In der Stundenplan-App stehen Beispielwerte in der Doku, Dummywerte in Tests und echte Tokens im gleichen Format. Der Scan meldet alles. Markiere die harmlosen Treffer, damit nur die echten Funde übrig bleiben.',
-    directions: 'Entpacke das ZIP und scanne den Ordner hhn-stundenplan. Sieh dir jede gemeldete Zeile in der Datei an. Hänge an harmlose Zeilen den Kommentar trufflehog:ignore an und scanne erneut. In Python schreibst du # trufflehog:ignore, in Markdown <!-- trufflehog:ignore -->.',
+    directions: 'Entpacke das ZIP und scanne den Ordner hhn-stundenplan. Sieh dir jede gemeldete Zeile in der Datei an. Hänge an harmlose Zeilen den Kommentar trufflehog:ignore an und scanne erneut. In Python schreibst du # trufflehog:ignore, in Markdown <!-- trufflehog:ignore -->. Beende nano immer mit Ctrl+X. Taucht beim Scan eine Datei mit der Endung .save auf (z. B. README.md.save), ist das eine Notfallkopie von nano: Lösche sie mit rm, z. B. rm hhn-stundenplan/README.md.save, und scanne erneut.',
     downloads: [{ file: 'hhn-stundenplan.zip', label: 'Stundenplan-App herunterladen' }],
     commands: [
       { label: 'Scan', value: 'trufflehog filesystem --config=detectors.yml hhn-stundenplan' },

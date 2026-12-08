@@ -94,6 +94,12 @@ trufflehog filesystem --config=detectors.yml hhn-stundenplan
 
 Seht euch jede gemeldete Zeile in der Datei an, z. B. mit `nano hhn-stundenplan/README.md`. Hängt an harmlose Zeilen den Kommentar `trufflehog:ignore` an. In Python schreibt ihr `# trufflehog:ignore`, in Markdown `<!-- trufflehog:ignore -->`. Scannt erneut, bis nur noch echte Funde übrig sind.
 
+Beendet nano immer mit Ctrl+X. Taucht beim Scan eine Datei mit der Endung `.save` auf (z. B. `README.md.save`), ist das eine Notfallkopie von nano. Löscht sie und scannt erneut:
+
+```sh
+rm hhn-stundenplan/README.md.save
+```
+
 **Antwort:** Trefferzahl vor dem Markieren und die echten Funde (Datei und Zeile).
 
 ## 6. Secure the Pipeline · 20 Minuten
