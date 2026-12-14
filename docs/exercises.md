@@ -29,7 +29,7 @@ In der Webanwendung schaltet sich jede Vertiefung nach ihrer zugehörigen Pflich
 | 11. Testpfade gezielt filtern | 2. Hidden Credentials | `hhn-mensa-scan.zip` | 12 Min. |
 | 12. Pre-Commit-Hook reparieren | 6. Secure the Pipeline | `hhn-index-hook.zip` | 15 Min. |
 
-Die Vertiefungen greifen die zusätzlichen Untersuchungs- und Präventionsaufgaben aus dem Branch `louis` auf. Filesystem-Suche, gelöschte Git-Secrets, CI und Abschlussbericht sind bereits als Pflichtmissionen abgedeckt. Für Verification verwendet der Workshop einen reproduzierbaren lokalen Scan und ein simuliertes Prüfprotokoll. Alle Übungsdaten sind eigene synthetische Campus-IT-Fixtures. [Aufgaben im Branch louis](https://github.com/INFECTEDGG/fs-entwicklung-trufflehog/tree/louis)
+Die Vertiefungen gehen auf Untersuchungs- und Präventionsaufgaben aus einem frühen Prototyp des Workshops zurück. Filesystem-Suche, gelöschte Git-Secrets, CI und Abschlussbericht sind bereits als Pflichtmissionen abgedeckt. Für Verification verwendet der Workshop einen reproduzierbaren lokalen Scan und ein simuliertes Prüfprotokoll. Alle Übungsdaten sind eigene synthetische Campus-IT-Fixtures.
 
 ## TruffleHog
 

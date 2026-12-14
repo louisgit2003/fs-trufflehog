@@ -257,7 +257,7 @@ cat incident/iam-inventory.txt
 cat incident/timeline.log
 ```
 
-Statt `config` geht auch `.` als Ziel. Einen Ordner `src` gibt es in diesem Repository nicht.
+Statt `config` geht auch `.` als Ziel. In `src` liegt kein Secret, der Scan meldet dort nichts.
 
 **Ergebnis**
 

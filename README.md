@@ -18,7 +18,7 @@ In Windows PowerShell kann `npm.cmd` verwendet werden.
 
 React, TypeScript Strict Mode, Vite, Tailwind CSS, shadcn/ui Button, Lucide, Motion, React Router und TanStack Query bilden die Oberfläche. Supabase Auth verwaltet Browser-Sessions für pseudonyme Teilnehmer und Passwortkonten für die Kursleitung. PostgreSQL speichert Workshops, Teams, Hinweise, Versuche, Fortschritt, Punkte und Timer. Die Dashboards aktualisieren sich über Polling alle drei bis vier Sekunden.
 
-Supabase-Migrationen legen das Schema, RPCs und alle Missionsdaten an. Tabellen und Bewertungsschlüssel liegen im privaten Schema `nexora` mit RLS und entzogenen direkten API-Berechtigungen. Die RPCs prüfen die Rolle beziehungsweise Mitgliedschaft und führen Zustandsänderungen in Transaktionen aus. Eine Edge Function authentifiziert die YAML-Einreichung und prüft die Workflow-Struktur mit einem YAML-Parser. Die Übungsdaten werden vor Entwicklungsstart und Build aus `exercises/` generiert. Git-Bundles enthalten die vollständige Historie.
+Supabase-Migrationen legen das Schema, RPCs und alle Missionsdaten an. Tabellen und Bewertungsschlüssel liegen im privaten Schema `nexora` mit RLS und entzogenen direkten API-Berechtigungen. `nexora` ist der interne Arbeitsname aus der Anfangsphase des Projekts. Er steht nur im Datenbankschema und in der Supabase-Projekt-ID und ist für Teilnehmende nicht sichtbar. Die RPCs prüfen die Rolle beziehungsweise Mitgliedschaft und führen Zustandsänderungen in Transaktionen aus. Eine Edge Function authentifiziert die YAML-Einreichung und prüft die Workflow-Struktur mit einem YAML-Parser. Die Übungsdaten werden vor Entwicklungsstart und Build aus `exercises/` generiert. Git-Bundles enthalten die vollständige Historie.
 
 | Variable | Verwendung |
 | --- | --- |
