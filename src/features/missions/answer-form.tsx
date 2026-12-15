@@ -1,5 +1,5 @@
 
-import { type FormEvent, type ReactNode } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { CheckCircle2, CircleAlert, Send } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Button } from '../../components/ui/button'
@@ -49,6 +49,7 @@ const timetableFindings: Option[] = [
   ['config/stundenplan.env:2', 'config/stundenplan.env, Zeile 2'],
 ]
 const commitResults: Option[] = [['accepted', 'Commit erstellt'], ['blocked', 'Commit blockiert']]
+const multipleAnswerFields = new Set(['files', 'immediate', 'realFindings', 'remainingFiles'])
 
 const fields: Record<string, string> = {
   detector: 'Name des Detectors', file: 'Betroffene Datei', files: 'Betroffene Dateien', commit: 'Commit-ID',
@@ -136,9 +137,10 @@ export function AnswerForm({ mission, send, pending, error, grade }: {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const multi = new Set(['files', 'immediate', 'realFindings', 'remainingFiles'])
     const answer: Answer = {}
-    for (const [key, value] of data) answer[key] = multi.has(key) ? data.getAll(key).map(String) : String(value)
+    for (const key of new Set(data.keys())) {
+      answer[key] = multipleAnswerFields.has(key) ? data.getAll(key).map(String) : String(data.get(key))
+    }
     send(answer)
   }
   return <form className="form answer-form" onSubmit={submit}>

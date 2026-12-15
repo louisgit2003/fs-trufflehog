@@ -4,9 +4,9 @@
 | Symptom | Vorgehen |
 | --- | --- |
 | PowerShell blockiert `npm.ps1` | Verwende `npm.cmd` und `npx.cmd`. |
-| Vite meldet fehlende Supabase-Konfiguration | Prüfe `.env.local` auf `VITE_SUPABASE_URL` und `VITE_SUPABASE_PUBLISHABLE_KEY`. Starte danach Vite neu. |
+| Vite meldet einen ungültigen Supabase-Schlüssel oder die App meldet fehlende Konfiguration | Prüfe `.env.local` auf die API-URL in `VITE_SUPABASE_URL` und einen öffentlichen Publishable Key oder älteren `anon`-Key in `VITE_SUPABASE_PUBLISHABLE_KEY`. Starte danach Vite neu. |
 | Der anonyme Beitritt schlägt fehl | Aktiviere anonyme Anmeldung in Supabase Auth. Prüfe bei einer Gruppe aus derselben IP die Rate Limits und bei aktiviertem Turnstile die Site-Key-Konfiguration. |
-| Admin-Anmeldung klappt, der Leitstand bleibt gesperrt | Prüfe die UUID unter Auth Users und den Eintrag in `nexora.profiles`. Melde dich nach der Korrektur neu an. |
+| Admin-Anmeldung klappt, der Leitstand bleibt gesperrt | Prüfe die UUID unter Auth Users und den Eintrag in `hhn-campus-it.profiles`. Melde dich nach der Korrektur neu an. |
 | Du findest das alte Team nach einem Reload nicht | Öffne mit dem ursprünglichen Browserprofil die Startseite und wähle **Deine Sessions**. Bei gelöschtem Browserspeicher kann die alte anonyme Anmeldung nicht wiederhergestellt werden. Die Kursleitung kann bei der weiteren Teilnahme helfen. |
 | Workshop- oder Team-Code wird abgelehnt | Verwende für das Team denselben Workshop und dessen zusätzlichen Team-Code. Ein Zweierteam erlaubt zwei Mitglieder. |
 | TruffleHog steht nicht auf dem PATH | Prüfe `command -v trufflehog` und `trufflehog --version` im macOS-Terminal oder in WSL. Unter Windows startest du zuerst `wsl` in PowerShell und verwendest die Linux-Binary in dieser Shell. |

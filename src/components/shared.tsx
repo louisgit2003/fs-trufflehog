@@ -7,8 +7,8 @@ import { Button } from './ui/button'
 import { clock, displayError, statusLabels, type Workshop } from '../lib/workshop'
 import { useNow } from '../hooks/use-now'
 
-export function Brand({ to = '/' }: { to?: string }) {
-  return <Link to={to} className="brand"><span className="brand-icon"><Shield size={18} aria-hidden /></span><span>TRUFFLEHOG<span className="brand-divider"> / </span><b>ESCAPE ROOM</b></span></Link>
+export function Brand() {
+  return <Link to="/" className="brand"><span className="brand-icon"><Shield size={18} aria-hidden /></span><span>TRUFFLEHOG<span className="brand-divider"> / </span><b>ESCAPE ROOM</b></span></Link>
 }
 
 export function PageFooter() {
@@ -34,7 +34,7 @@ export function Timer({ session, received, compact = false }: { session: Worksho
   </section>
 }
 
-export function Progress({ value, max = 7, label = 'Missionsfortschritt' }: { value: number; max?: number; label?: string }) {
+export function Progress({ value, max, label = 'Missionsfortschritt' }: { value: number; max: number; label?: string }) {
   return <div className="progress" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
     <motion.div initial={false} animate={{ width: (value / max) * 100 + '%' }} transition={{ duration: 0.35 }} />
   </div>
@@ -45,7 +45,7 @@ export function Command({ children, title = 'Terminal' }: { children: string; ti
     <motion.pre initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}><code>{children}</code></motion.pre></div>
 }
 
-export function CopyButton({ value, label = 'Kopieren' }: { value: string; label?: string }) {
+export function CopyButton({ value }: { value: string }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   return <Button type="button" variant="ghost" size="small" onClick={async () => {
     try {
@@ -55,12 +55,12 @@ export function CopyButton({ value, label = 'Kopieren' }: { value: string; label
       setStatus('failed')
     }
   }}>{status === 'copied' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-    {status === 'copied' ? 'Kopiert' : status === 'failed' ? 'Manuell kopieren' : label}
+    {status === 'copied' ? 'Kopiert' : status === 'failed' ? 'Manuell kopieren' : 'Kopieren'}
   </Button>
 }
 
 export function Shell({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return <><a className="skip-link" href="#content">Zum Inhalt</a><header className="topbar"><Brand /><nav aria-label="Hauptnavigation">{right}</nav></header>
-    <main id="content" className="page">{children}</main><PageFooter /></>
+    <main id="content" className="page" tabIndex={-1}>{children}</main><PageFooter /></>
 }
 

@@ -1,13 +1,13 @@
 
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
-import { loadEnvFile } from 'node:process'
 import { createClient } from '@supabase/supabase-js'
+import { loadEnv } from 'vite'
 
-for (const envFile of ['.env.local', '.env.e2e.local']) if (existsSync(envFile)) loadEnvFile(envFile)
-const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key, E2E_ADMIN_EMAIL: email, E2E_ADMIN_PASSWORD: password } = process.env
-assert.ok(key && email && password, 'Für diesen Test werden die lokale Supabase-Konfiguration und das Admin-Testkonto benötigt.')
-assert.equal(new URL(url).hostname, '127.0.0.1', 'Der Kapazitätstest benötigt eine lokale Testinstanz.')
+const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key, E2E_ADMIN_EMAIL: email, E2E_ADMIN_PASSWORD: password } =
+  loadEnv('e2e', process.cwd(), ['E2E_', 'VITE_'])
+assert.ok(url && key && email && password, 'Für diesen Test werden die lokale Supabase-Konfiguration und das Admin-Testkonto benötigt.')
+const backend = URL.canParse(url) ? new URL(url) : null
+assert.ok(backend?.protocol === 'http:' && backend.hostname === '127.0.0.1', 'Der Kapazitätstest benötigt eine lokale Testinstanz (http://127.0.0.1:PORT).')
 const create = () => createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 
 async function rpc(api, name, fields) {
@@ -37,7 +37,7 @@ try {
   }
   await Promise.all(teams.map(async ({ api }) => {
     await rpc(api, 'open_mission', { wid, mid: 1 })
-    const grade = await rpc(api, 'submit_answer', { wid, mid: 1, answer: { detector: 'HHNCampusLab', verification: 'unverified', credential: 'API' } })
+    const grade = await rpc(api, 'submit_answer', { wid, mid: 1, answer: { detector: 'HHNCampusLab', file: 'config/status.yml' } })
     assert.equal(grade.correct, true)
   }))
   const { teams: results } = await rpc(admin, 'admin_board', { wid })

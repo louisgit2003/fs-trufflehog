@@ -5,12 +5,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Activity, Download, KeyRound, Pause, Play, Plus, RotateCcw, Settings2, Square, UsersRound } from 'lucide-react'
 import { CopyButton, ErrorNotice, Loading, Progress, Shell, Timer } from '../../components/shared'
 import { Button } from '../../components/ui/button'
-import { backend, client, dateTime, missionLabels, phases, requiredMissionCount, rpc, statusLabels,
-  type AdminAction, type AdminBoard, type AdminSession, type AdminTeam, type Attempt } from '../../lib/workshop'
+import { backend, backendUnavailable, client, dateTime, isWorkshopId, missionLabels, phases, requiredMissionCount, rpc, statusLabels,
+  type AdminActionInput, type AdminBoard, type AdminTeam, type AuthState, type CreateWorkshopInput } from '../../lib/workshop'
 import { Leaderboard } from './leaderboard'
 
-type Action = { action: AdminAction; tid?: string; mid?: number; amount?: number }
-type Data = { board: AdminBoard; pending: boolean; run: (action: Action) => void }
+type AdminControls = { board: AdminBoard; pending: boolean; run: (action: AdminActionInput) => void }
 
 function csvValue(value: string | number) {
   const text = String(value)
@@ -33,23 +32,33 @@ function exportCsv(board: AdminBoard) {
 
 function AdminLogin() {
   const query = useQueryClient()
-  const login = useMutation({
-    mutationFn: async ({ email, password }: { email: string; password: string }) => {
-      const { error } = await client().auth.signInWithPassword({ email, password })
-      if (error) throw new Error('Die Anmeldung ist fehlgeschlagen. Prüfe E-Mail-Adresse und Passwort.')
-    },
-    onSuccess: () => query.invalidateQueries({ queryKey: ['workshop-role'] }),
-  })
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     const form = new FormData(event.currentTarget)
-    login.mutate({ email: String(form.get('email')), password: String(form.get('password')) })
+    setPending(true)
+    setError(null)
+    try {
+      // Mutation variables in the query cache would retain the submitted password.
+      const { error: authError } = await client().auth.signInWithPassword({
+        email: String(form.get('email')), password: String(form.get('password')),
+      })
+      if (authError) throw authError
+      await query.invalidateQueries({ queryKey: ['workshop-role'] })
+    } catch {
+      setError(new Error('Die Anmeldung ist fehlgeschlagen. Prüfe E-Mail-Adresse und Passwort.'))
+    } finally {
+      setPending(false)
+    }
   }
   return <section className="panel padded stack admin-login"><div className="panel-top">
     <span className="icon-tile"><KeyRound size={22} aria-hidden /></span><div><h1>Administration</h1><p className="muted">Anmeldung für die Kursleitung</p></div></div>
     <form className="form" onSubmit={submit}><label>E-Mail<input name="email" type="email" autoComplete="username" required /></label>
       <label>Passwort<input name="password" type="password" autoComplete="current-password" required /></label>
-      <ErrorNotice error={login.error} /><Button type="submit" disabled={login.isPending}>{login.isPending ? 'Anmeldung läuft …' : 'Anmelden'}</Button>
+      <ErrorNotice error={error} /><Button type="submit" disabled={pending}>{pending ? 'Anmeldung läuft …' : 'Anmelden'}</Button>
     </form></section>
 }
 
@@ -65,8 +74,8 @@ function ConfirmAction({ label, warning, run, pending }: { label: string; warnin
 function Overview() {
   const navigate = useNavigate()
   const query = useQueryClient()
-  const sessions = useQuery({ queryKey: ['admin-sessions'], queryFn: () => rpc<AdminSession[]>('admin_sessions'), refetchInterval: 4000 })
-  const create = useMutation({ mutationFn: (input: { label: string; minutes: number }) => rpc<string>('create_workshop', input),
+  const sessions = useQuery({ queryKey: ['admin-sessions'], queryFn: () => rpc('admin_sessions'), refetchInterval: 4000 })
+  const create = useMutation({ mutationFn: (input: CreateWorkshopInput) => rpc('create_workshop', input),
     onSuccess: (id) => { void query.invalidateQueries({ queryKey: ['admin-sessions'] }); navigate('/admin/' + id) } })
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -91,7 +100,7 @@ function Overview() {
   </div>
 }
 
-function TimerControls({ data, received }: { data: Data; received: number }) {
+function TimerControls({ data, received }: { data: AdminControls; received: number }) {
   const { session } = data.board
   const state = session.status
   return <section className="panel padded stack"><h2>Workshop-Steuerung</h2><div className="timer-controls">
@@ -115,7 +124,7 @@ function TimerControls({ data, received }: { data: Data; received: number }) {
   </section>
 }
 
-function MissionControls({ data }: { data: Data }) {
+function MissionControls({ data }: { data: AdminControls }) {
   return <section className="panel padded stack"><h2><Settings2 size={19} aria-hidden /> Missionen aktivieren</h2>
     <ul className="control-list">{data.board.missions.map((mission) => <li key={mission.id}>
       <span>{mission.id}. {mission.title}</span>
@@ -127,7 +136,7 @@ function MissionControls({ data }: { data: Data }) {
 function Attempts({ wid, team }: { wid: string; team: AdminTeam }) {
   const [before, setBefore] = useState<number | null>(null)
   const attempts = useQuery({ queryKey: ['admin-attempts', wid, team.id, before],
-    queryFn: () => rpc<Attempt[]>('admin_attempts', { wid, tid: team.id, before_id: before }), refetchInterval: before ? false : 3500 })
+    queryFn: () => rpc('admin_attempts', { wid, tid: team.id, before_id: before }), refetchInterval: before ? false : 3500 })
   return <div className="stack"><h3>Antworten und Versuche</h3>
     {attempts.isPending ? <Loading label="Versuche werden geladen …" /> : <ErrorNotice error={attempts.error} />}
     {attempts.data?.length === 0 && <p className="muted">Keine Versuche auf dieser Seite.</p>}
@@ -144,7 +153,7 @@ function Attempts({ wid, team }: { wid: string; team: AdminTeam }) {
   </div>
 }
 
-function TeamControls({ team, data }: { team: AdminTeam; data: Data }) {
+function TeamControls({ team, data }: { team: AdminTeam; data: AdminControls }) {
   const available = team.progress.find((item) => item.status === 'available')
   const [mid, setMid] = useState(available?.id || 1)
   const progress = team.progress.find((item) => item.id === mid)
@@ -162,7 +171,7 @@ function TeamControls({ team, data }: { team: AdminTeam; data: Data }) {
   </div>
 }
 
-function TeamList({ data }: { data: Data }) {
+function TeamList({ data }: { data: AdminControls }) {
   const [opened, setOpened] = useState<string | null>(null)
   return <section className="panel padded stack"><div className="section-heading"><h2><UsersRound size={20} aria-hidden /> Teilnehmer und Teams</h2>
     <Button size="small" variant="outline" type="button" onClick={() => exportCsv(data.board)}><Download size={17} aria-hidden /> Ergebnisse exportieren</Button></div>
@@ -186,8 +195,8 @@ function TeamList({ data }: { data: Data }) {
 
 function Session({ id }: { id: string }) {
   const query = useQueryClient()
-  const board = useQuery({ queryKey: ['admin-board', id], queryFn: () => rpc<AdminBoard>('admin_board', { wid: id }), refetchInterval: 3000, retry: false })
-  const action = useMutation({ mutationFn: (input: Action) => rpc('admin_action', { wid: id, ...input }),
+  const board = useQuery({ queryKey: ['admin-board', id], queryFn: () => rpc('admin_board', { wid: id }), refetchInterval: 3000, retry: false })
+  const action = useMutation({ mutationFn: (input: AdminActionInput) => rpc('admin_action', { wid: id, ...input }),
     onSuccess: async () => {
       await Promise.all([query.invalidateQueries({ queryKey: ['admin-board', id] }),
         query.invalidateQueries({ queryKey: ['admin-attempts', id] }), query.invalidateQueries({ queryKey: ['admin-sessions'] })])
@@ -215,21 +224,20 @@ function Session({ id }: { id: string }) {
   </div>
 }
 
-export function Admin({ auth, userId }: { auth: 'loading' | 'guest' | 'signed-in'; userId: string }) {
+export function Admin({ auth, userId }: { auth: AuthState; userId: string | null }) {
   const { id } = useParams()
   const query = useQueryClient()
-  const role = useQuery({ queryKey: ['workshop-role', userId], queryFn: () => rpc<boolean>('workshop_role'), enabled: !!backend && auth === 'signed-in',
+  const role = useQuery({ queryKey: ['workshop-role', userId], queryFn: () => rpc('workshop_role'), enabled: !!backend && auth === 'signed-in',
     retry: false })
   const logout = useMutation({ mutationFn: async () => { const { error } = await client().auth.signOut(); if (error) throw error },
     onSuccess: () => query.removeQueries({ queryKey: ['workshop-role'] }) })
-  const validId = !id || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
   return <Shell right={<><Link to="/">Teilnehmer</Link>{role.data && <Button variant="ghost" size="small" onClick={() => logout.mutate()}>Abmelden</Button>}</>}>
     <ErrorNotice error={logout.error} />
-    {!backend ? <p className="notice error" role="alert">Supabase ist für diese Umgebung noch nicht konfiguriert.</p>
+    {!backend ? <p className="notice error" role="alert">{backendUnavailable}</p>
       : auth === 'loading' || (auth === 'signed-in' && role.isPending) ? <Loading />
       : role.isError ? <ErrorNotice error={role.error} />
       : !role.data ? <AdminLogin />
-      : !validId ? <p className="notice error" role="alert">Der Workshop-Link ist ungültig.</p>
+      : id && !isWorkshopId(id) ? <p className="notice error" role="alert">Der Workshop-Link ist ungültig.</p>
       : id ? <Session key={id} id={id} /> : <Overview />}
   </Shell>
 }

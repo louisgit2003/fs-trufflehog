@@ -46,8 +46,7 @@ function WorkshopRoutes() {
       <Route path="mission/:missionId" element={<MissionRoute />} />
       <Route path="abschluss" element={<Completion />} />
     </Route>
-    <Route path="/admin" element={<Admin auth={auth} userId={actor || ''} />} />
-    <Route path="/admin/:id" element={<Admin auth={auth} userId={actor || ''} />} />
+    <Route path="/admin/:id?" element={<Admin auth={auth} userId={actor ?? null} />} />
     <Route path="*" element={<Shell><div className="panel padded stack"><h1>Seite nicht gefunden</h1><Link to="/">Zur Startseite</Link></div></Shell>} />
   </Routes></Suspense>
 }

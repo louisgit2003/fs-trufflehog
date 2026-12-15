@@ -8,7 +8,8 @@ import { motion } from 'motion/react'
 import { Command, CopyButton, ErrorNotice, Loading, Progress, Shell, Timer } from '../../components/shared'
 import { useNow } from '../../hooks/use-now'
 import { Button } from '../../components/ui/button'
-import { backend, clock, dateTime, elapsed, missionLabels, phases, rpc, statusLabels, submitPipeline, type Answer, type Grade, type Mission, type StudentBoard } from '../../lib/workshop'
+import { backend, backendUnavailable, clock, dateTime, elapsed, isWorkshopId, missionLabels, phases, rpc, statusLabels,
+  submitPipeline, type Answer, type AuthState, type Mission, type StudentBoard } from '../../lib/workshop'
 import { AnswerForm, GradeFeedback } from './answer-form'
 import { missionResources } from './content'
 
@@ -21,7 +22,7 @@ const events: Record<string, string> = {
   admin_unlock: 'Mission freigeschaltet', admin_complete: 'Mission administrativ abgeschlossen', admin_reset_team: 'Team zurückgesetzt',
 }
 
-type Context = { data: StudentBoard; received: number; root: string; id: string }
+type Context = { data: StudentBoard; root: string; id: string }
 const boardKey = (id: string) => ['student-board', id]
 
 function MissionIcon({ mission }: { mission: Mission }) {
@@ -37,16 +38,16 @@ function MissionLink({ mission, root }: { mission: Mission; root: string }) {
   </NavLink>
 }
 
-export function WorkshopLayout({ auth }: { auth: 'loading' | 'guest' | 'signed-in' }) {
+export function WorkshopLayout({ auth }: { auth: AuthState }) {
   const { id = '' } = useParams()
   const root = '/workshop/' + id
-  const valid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)
-  const board = useQuery({ queryKey: boardKey(id), queryFn: () => rpc<StudentBoard>('student_board', { wid: id }),
+  const valid = isWorkshopId(id)
+  const board = useQuery({ queryKey: boardKey(id), queryFn: () => rpc('student_board', { wid: id }),
     enabled: !!backend && auth === 'signed-in' && valid, refetchInterval: 3500, retry: false })
   return <Shell right={<><Link to="/setup"><BookOpen size={17} aria-hidden /> <span>Installation</span></Link>
     <Link to="/"><UsersRound size={17} aria-hidden /> <span>Sessions</span></Link></>}>
     {!valid ? <p className="notice error" role="alert">Der Link zu dieser Session ist ungültig.</p>
-      : !backend ? <p className="notice error" role="alert">Supabase ist für diese Umgebung noch nicht konfiguriert.</p>
+      : !backend ? <p className="notice error" role="alert">{backendUnavailable}</p>
       : auth === 'loading' || (auth === 'signed-in' && board.isPending) ? <Loading />
       : auth === 'guest' ? <div className="panel stack padded"><h1>Workshop beitreten</h1><p>Öffne deine Session mit dem Workshop-Code.</p><div><Button asChild><Link to="/">Zum Beitritt</Link></Button></div></div>
       : !board.data ? <><ErrorNotice error={board.error} /><Button asChild variant="outline"><Link to="/">Zum Beitritt</Link></Button></>
@@ -64,7 +65,7 @@ export function WorkshopLayout({ auth }: { auth: 'loading' | 'guest' | 'signed-i
         </aside>
         <div className="ops-content">
           {board.isRefetchError && <p className="notice error" role="status">Live-Daten werden erneut geladen. Angezeigt wird der letzte bekannte Stand.</p>}
-          <Outlet context={{ data: board.data, received: board.dataUpdatedAt, root, id } satisfies Context} />
+          <Outlet context={{ data: board.data, root, id } satisfies Context} />
         </div>
       </div>}
   </Shell>
@@ -153,7 +154,7 @@ export function MissionRoute() {
   const { missionId } = useParams()
   const mission = [...context.data.missions, ...(context.data.optionalMissions ?? [])].find((item) => String(item.id) === missionId)
   if (!mission) return <div className="panel padded stack"><h1>Mission nicht gefunden</h1><Link to={context.root}>Zur Einsatzübersicht</Link></div>
-  return <MissionScreen key={mission.id} mission={mission} context={context} />
+  return <MissionScreen key={context.id + '/' + mission.id} mission={mission} context={context} />
 }
 
 function MissionScreen({ mission, context }: { mission: Mission; context: Context }) {
@@ -178,7 +179,7 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
   const answer = useMutation({
     mutationFn: (input: Answer) => mission.id === 6
       ? submitPipeline(id, typeof input.workflow === 'string' ? input.workflow : '')
-      : rpc<Grade>('submit_answer', { ...target, answer: input }),
+      : rpc('submit_answer', { ...target, answer: input }),
     onSuccess: async (grade) => {
       await refresh()
       if (grade.correct && mission.id === 7 && query.getQueryData<StudentBoard>(boardKey(id))?.team.completedAt) {
@@ -187,7 +188,7 @@ function MissionScreen({ mission, context }: { mission: Mission; context: Contex
     },
   })
   const hint = useMutation({ mutationFn: () => rpc('use_hint', target), onSuccess: refresh })
-  const bonus = useMutation({ mutationFn: (line: string) => rpc<Grade>('submit_answer', { ...target, answer: { line }, bonus: true }), onSuccess: refresh })
+  const bonus = useMutation({ mutationFn: (line: string) => rpc('submit_answer', { ...target, answer: { line }, bonus: true }), onSuccess: refresh })
   const resource = missionResources[mission.id]
   const optional = mission.optional_after != null
   const next = (optional ? data.optionalMissions ?? [] : data.missions).find((item) => item.id > mission.id && item.status === 'available')

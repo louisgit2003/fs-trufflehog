@@ -21,7 +21,7 @@ async function setup({ before } = {}) {
     await db.exec(await readFile(new URL(file, migrations), 'utf8'))
   }
   for (const id of [admin, student, partner, stranger]) await db.query('insert into auth.users values ($1)', [id])
-  await db.query("insert into nexora.profiles values ($1,'admin')", [admin])
+  await db.query("insert into hhn-campus-it.profiles values ($1,'admin')", [admin])
   return db
 }
 
@@ -36,7 +36,7 @@ async function scalar(db, sql, values = []) {
 test('Timer: Restzeit folgt Deadline und bleibt beim Pausieren eingefroren', async () => {
   const db = await setup()
   try {
-    const remaining = (state, deadline, observed) => scalar(db, 'nexora.remaining($1,300,$2,$3)', [state, deadline, observed])
+    const remaining = (state, deadline, observed) => scalar(db, 'hhn-campus-it.remaining($1,300,$2,$3)', [state, deadline, observed])
     assert.equal(await remaining('running', '2026-03-20T08:05:00Z', '2026-03-20T08:04:17.200Z'), 43)
     assert.equal(await remaining('running', '2026-03-20T08:05:00Z', '2026-03-20T08:06:00Z'), 0)
     assert.equal(await remaining('paused', null, '2026-03-20T08:15:00Z'), 300)
@@ -46,8 +46,8 @@ test('Timer: Restzeit folgt Deadline und bleibt beim Pausieren eingefroren', asy
 test('Antwortregeln normalisieren Text, validieren Mengen und unterscheiden Reihenfolgen', async () => {
   const db = await setup()
   try {
-    const match = (value, rule) => scalar(db, 'nexora.answer_matches($1::jsonb,$2::jsonb)', [JSON.stringify(value), JSON.stringify(rule)])
-    assert.equal(await match('  Nexora   LaB ', { kind: 'text', accept: ['nexoralab', 'nexora lab'] }), true)
+    const match = (value, rule) => scalar(db, 'hhn-campus-it.answer_matches($1::jsonb,$2::jsonb)', [JSON.stringify(value), JSON.stringify(rule)])
+    assert.equal(await match('  Nexora   LaB ', { kind: 'text', accept: ['nexoralab', 'hhn-campus-it lab'] }), true)
     assert.equal(await match(['B', 'a'], { kind: 'set', accept: ['a', 'b'] }), true)
     assert.equal(await match(['B', 'a'], { kind: 'set', accept: ['b', 'a'] }), true)
     assert.equal(await match(['review', 'revoke', 'contain'], { kind: 'set', accept: ['contain', 'revoke', 'review'] }), true)
@@ -87,7 +87,7 @@ test('Workshop: Rollen, Teamgrenzen, Scoring, Fortschritt, Hinweise und Admin-Ak
     await assert.rejects(scalar(db, "public.join_workshop($1,'Kim','','pair',$2)", [session.joinCode, invite]), /zwei Personen/)
     await assert.rejects(board(), { code: '42501' })
     await db.exec('set role authenticated')
-    await assert.rejects(db.query('select * from nexora.challenges'), { code: '42501' })
+    await assert.rejects(db.query('select * from hhn-campus-it.challenges'), { code: '42501' })
     await assert.rejects(scalar(db, 'public.submit_pipeline($1,$2,true)', [wid, student]), { code: '42501' })
     await db.exec('reset role')
     await asUser(db, admin, false)
@@ -206,7 +206,7 @@ test('Historische Commits der aktuellen und vorherigen Übungspakete bleiben bew
   const db = await setup()
   try {
     const matches = (mission, value, field = 'commit') => scalar(db,
-      'nexora.answer_matches(to_jsonb($1::text), (select rules->$2::text from nexora.challenges where mission_id=$3))', [value, field, mission])
+      'hhn-campus-it.answer_matches(to_jsonb($1::text), (select rules->$2::text from hhn-campus-it.challenges where mission_id=$3))', [value, field, mission])
     assert.equal(await matches(3, '2ce0bca'), true)
     assert.equal(await matches(3, 'ff1de29'), true)
     assert.equal(await matches(7, '8352fb9'), true)
@@ -335,11 +335,11 @@ test('Workflow wird strukturell geprüft. Unsichere oder wirkungslose Varianten 
 test('Eigener Detector und Fehlalarme werden mit wenigen Feldern bewertet', async () => {
   const db = await setup()
   try {
-    const rules = async (mission) => (await db.query('select rules from nexora.challenges where mission_id=$1', [mission])).rows[0].rules
+    const rules = async (mission) => (await db.query('select rules from hhn-campus-it.challenges where mission_id=$1', [mission])).rows[0].rules
     const check = async (mission, answer) => {
       const failures = []
       for (const [field, rule] of Object.entries(await rules(mission))) {
-        if (!(await scalar(db, 'nexora.answer_matches($1::jsonb,$2::jsonb)', [JSON.stringify(answer[field] ?? null), JSON.stringify(rule)]))) failures.push(field)
+        if (!(await scalar(db, 'hhn-campus-it.answer_matches($1::jsonb,$2::jsonb)', [JSON.stringify(answer[field] ?? null), JSON.stringify(rule)]))) failures.push(field)
       }
       return failures
     }
@@ -349,7 +349,7 @@ test('Eigener Detector und Fehlalarme werden mit wenigen Feldern bewertet', asyn
     assert.deepEqual(await check(5, { fullCount: '5', realFindings: ['config/stundenplan.env:2'] }), ['realFindings'])
     assert.deepEqual(Object.keys(await rules(1)).sort(), ['detector', 'file'])
     assert.deepEqual(Object.keys(await rules(7)).sort(), ['commit', 'files', 'immediate', 'priority'])
-    const { rows } = await db.query("select count(*)::int as n from nexora.hints where body ilike '%json%' or (mission_id <> 10 and body ilike '%results=%')")
+    const { rows } = await db.query("select count(*)::int as n from hhn-campus-it.hints where body ilike '%json%' or (mission_id <> 10 and body ilike '%results=%')")
     assert.equal(rows[0].n, 0)
   } finally { await db.close() }
 })

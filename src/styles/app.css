@@ -88,7 +88,6 @@ svg { flex-shrink: 0; }
 .button-danger { background: #492431; border-color: #a75867; color: #ffced1; }
 .button-danger:hover { background: #632c3b; }
 .button-small { min-height: 2.25rem; padding: .4rem .65rem; font-size: .81rem; }
-.button-icon { padding: .4rem; min-width: 2.5rem; min-height: 2.5rem; }
 .button:disabled, .button[aria-disabled=true] { opacity: .52; cursor: default; }
 
 .entry-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(19rem, 1fr); gap: clamp(1.5rem, 6vw, 5.2rem); align-items: start; max-width: 73rem; margin: clamp(1.25rem, 4vw, 4rem) auto; }
@@ -138,7 +137,7 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .mode label:focus-within { outline: 2px solid var(--secondary); outline-offset: 2px; }
 .check { display: flex; align-items: flex-start; gap: .53rem; cursor: pointer; }
 .check input { margin-top: .21rem; }
-.form > .button, .join-panel > form > .button { width: 100%; }
+.form > .button { width: 100%; }
 .captcha { max-width: 100%; overflow-x: auto; }
 .notice { display: flex; align-items: flex-start; gap: .5rem; background: #152631; color: #d4e6f7; border: 1px solid #3c566d; padding: .72rem .86rem; border-radius: .5rem; font-size: .91rem; overflow-wrap: anywhere; }
 .notice svg { margin-top: .12rem; }

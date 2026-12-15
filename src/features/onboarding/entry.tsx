@@ -1,12 +1,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BookOpen, Clock3, Fingerprint, KeyRound, Layers3, ScanLine, ShieldCheck, Terminal, UserRound, UsersRound } from 'lucide-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { Button } from '../../components/ui/button'
 import { Command, ErrorNotice, Shell } from '../../components/shared'
-import { backend, client, optionalMissionCount, requiredMissionCount, rpc, turnstileKey, type StudentSession } from '../../lib/workshop'
+import { backend, client, optionalMissionCount, requiredMissionCount, rpc, turnstileKey, type JoinInput } from '../../lib/workshop'
 
 type TurnstileApi = {
   render: (element: HTMLElement, options: {
@@ -51,9 +51,10 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
   const [partner, setPartner] = useState(false)
   const [captcha, setCaptcha] = useState('')
   const navigate = useNavigate()
-  const sessions = useQuery({ queryKey: ['student-sessions'], queryFn: () => rpc<StudentSession[]>('student_sessions'), enabled: signedIn && !!backend })
+  const query = useQueryClient()
+  const sessions = useQuery({ queryKey: ['student-sessions'], queryFn: () => rpc('student_sessions'), enabled: signedIn && !!backend })
   const join = useMutation({
-    mutationFn: async (input: { code: string; participant: string; team_name: string; participation: string; invitation: string }) => {
+    mutationFn: async (input: JoinInput) => {
       const auth = client().auth
       const existing = await auth.getSession()
       if (existing.error) throw existing.error
@@ -67,9 +68,12 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
           throw new Error('Die Anmeldung konnte gerade nicht abgeschlossen werden.')
         }
       }
-      return rpc<string>('join_workshop', input)
+      return rpc('join_workshop', input)
     },
-    onSuccess: (id) => navigate('/workshop/' + id),
+    onSuccess: (id) => {
+      void query.invalidateQueries({ queryKey: ['student-sessions'] })
+      navigate('/workshop/' + id)
+    },
   })
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -109,6 +113,7 @@ export function Entry({ signedIn }: { signedIn: boolean }) {
           <ErrorNotice error={join.error} />
           <Button disabled={join.isPending} type="submit"><ScanLine size={18} aria-hidden /> {join.isPending ? 'Beitritt läuft …' : 'Einsatz betreten'}</Button>
         </form>
+        <ErrorNotice error={sessions.error} />
         {!!sessions.data?.length && <div className="recent"><h3>Deine Sessions</h3>
           {sessions.data.map((item) => <Link key={item.id} to={'/workshop/' + item.id}>{item.name} · {item.teamName}</Link>)}
         </div>}
@@ -128,7 +133,7 @@ export function Setup() {
     const platform = navigator.userAgent.toLowerCase()
     return platform.includes('win') ? 'Windows' : platform.includes('mac') ? 'macOS' : 'Linux'
   })
-  const [confirmed, setConfirmed] = useState(() => localStorage.getItem('nexora-setup') === 'confirmed')
+  const [confirmed, setConfirmed] = useState(() => localStorage.getItem('hhn-campus-it-setup') === 'confirmed')
   return <Shell right={<Link to="/">Workshop beitreten</Link>}><div className="narrow stack">
     <header className="page-heading"><p className="eyebrow"><Terminal size={16} aria-hidden /> WORKSHOP-ONBOARDING</p><h1>Terminal einrichten</h1>
       <p className="lede">Die Missionen nutzen TruffleHog v3.99.8 und Git auf deinem Rechner.</p>
@@ -163,7 +168,7 @@ export function Setup() {
       <p>Jeder Treffer beginnt mit <code>Found unverified result</code>. Darunter stehen <code>Name</code> (der Detector), <code>File</code> (die Datei) und <code>Line</code> (die Zeile). <code>unverified</code> heißt: Das Muster wurde erkannt, ob der Wert gültig ist, wurde nicht geprüft.</p>
       <label className="check"><input type="checkbox" checked={confirmed} onChange={(event) => {
         setConfirmed(event.target.checked)
-        localStorage.setItem('nexora-setup', event.target.checked ? 'confirmed' : '')
+        localStorage.setItem('hhn-campus-it-setup', event.target.checked ? 'confirmed' : '')
       }} /> Git und TruffleHog laufen lokal. Ich habe das erwartete Finding gesehen.</label>
       {confirmed && <p className="notice success" role="status"><ShieldCheck size={18} aria-hidden /> Funktionstest bestätigt</p>}
     </section>

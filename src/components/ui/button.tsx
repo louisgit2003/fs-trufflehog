@@ -1,21 +1,16 @@
 
 import { Slot } from '@radix-ui/react-slot'
-import { cva, type VariantProps } from 'class-variance-authority'
 import type { ComponentProps } from 'react'
-import { clsx } from 'clsx'
-import { twMerge } from 'tailwind-merge'
 
-const buttonVariants = cva('button', {
-  variants: {
-    variant: { default: 'button-primary', outline: 'button-outline', ghost: 'button-ghost', danger: 'button-danger' },
-    size: { default: '', small: 'button-small', icon: 'button-icon' },
-  },
-  defaultVariants: { variant: 'default', size: 'default' },
-})
+type ButtonProps = ComponentProps<'button'> & {
+  variant?: 'primary' | 'outline' | 'ghost' | 'danger'
+  size?: 'small'
+  asChild?: boolean
+}
 
-export function Button({ variant, size, className, asChild, ...props }: ComponentProps<'button'> &
-  VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+export function Button({ variant = 'primary', size, className, asChild, ...props }: ButtonProps) {
   const Component = asChild ? Slot : 'button'
-  return <Component className={twMerge(clsx(buttonVariants({ variant, size }), className))} {...props} />
+  const classes = ['button', 'button-' + variant, size && 'button-small', className].filter(Boolean).join(' ')
+  return <Component className={classes} {...props} />
 }
 

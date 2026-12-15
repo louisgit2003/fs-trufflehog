@@ -10,5 +10,5 @@
 5. **Abschließen.** Beende die Session und zeige die Abschlussübersicht. **Ergebnisse exportieren** lädt eine CSV mit Team, Mitgliedern, Missionen, Punkten, Fehlversuchen, Hinweisen, Einsatzzeit und Zeitstempeln.
 6. **Zurücksetzen.** Ein Team-Reset löscht Versuche, Fortschritt, Punkte und Hinweise des Teams. Der Workshop-Reset betrifft alle Teams und setzt die Session in die Lobby. Teammitgliedschaften und Join-Code bleiben für den erneuten Lauf gültig. Lege für neue Kursgruppen eine neue Session an.
 
-Die Punktwerte stehen zentral in `nexora.scoring`. Standard sind 100 Punkte pro Mission, 50 zusätzlich für einen Abschluss ohne Hinweis, 25 für die Bonusaufgabe und Kosten von 10, 15 und 25 Punkten für die drei Hinweisstufen. Fehlversuche verändern den Score nicht. Die Abschlusszeit erfasst verstrichene Workshop-Zeit ohne Timerpausen.
+Die Punktwerte stehen zentral in `hhn-campus-it.scoring`. Standard sind 100 Punkte pro Mission, 50 zusätzlich für einen Abschluss ohne Hinweis, 25 für die Bonusaufgabe und Kosten von 10, 15 und 25 Punkten für die drei Hinweisstufen. Fehlversuche verändern den Score nicht. Die Abschlusszeit erfasst verstrichene Workshop-Zeit ohne Timerpausen.
 
